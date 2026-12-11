@@ -97,7 +97,7 @@ By hand: `plesk bin extension --exec sslautomation job.php [login]`.
 
 ## Releases
 
-    python tools/package.py   # dist/sslautomation_<version>.zip, built from the committed files, without dev scripts
+    node tools/package.js     # dist/sslautomation_<version>.zip, built from the committed files, without dev scripts
 
 A release is built on `release/X.Y.Z`, tagged `vX.Y.Z`, then merged into `main`. `release_notes.txt` gets a new
 top entry for every version.
