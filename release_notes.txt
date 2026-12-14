@@ -1,3 +1,16 @@
+0.24.1 (2026-12-14)
+Development version: not for production servers, not public.
+
+- Fix: a certificate validated by a DNS record could wait about an hour, most visibly on Plesk for Windows.
+  The extension asked the certificate authority to check right after it saved the record. On Windows the DNS
+  service gives a new record out about a second later, so the check found nothing, and after a check that
+  was asked for the authority does not look again for an hour.
+- Now nothing is asked right after a proof (DNS record or file) is put in place. The background run asks for
+  the first check once the proof has been there for five minutes; "Check again" on the certificate page
+  works from one minute on.
+- After a check was asked for, the next one is asked no sooner than an hour later, by the background run and
+  by the button alike. The note under the button says when the last check was asked.
+
 0.24.0 (2026-12-14)
 Development version: not for production servers, not public.
 
