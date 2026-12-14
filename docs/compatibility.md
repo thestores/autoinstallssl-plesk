@@ -10,7 +10,7 @@ test (sandbox) certificates; no production server has run it yet.
 | Plesk Obsidian 18.0.82, AlmaLinux 9, panel PHP 8.4 | Tried |
 | Plesk Obsidian 18.0.60 – 18.0.81 | Declared minimum 18.0.60, not tried |
 | Other Linux distributions Plesk supports | Not tried |
-| Plesk for Windows | Not supported |
+| Plesk Obsidian 18.0.83, Windows Server 2022, IIS, MailEnable, panel PHP 8.4 | Tried: order with file proof, install, reissue, HTTPS redirect, HSTS, downloads, alert mail, overviews. DNS proof, wildcard, mail names and migration from 3.x not tried on Windows |
 | nginx in front of Apache (Plesk default) | Tried |
 
 ## Certificates

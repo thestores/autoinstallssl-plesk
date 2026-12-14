@@ -1,3 +1,33 @@
+0.24.0 (2026-12-14)
+Development version: not for production servers, not public.
+
+- New: the extension runs on Plesk for Windows (decided 2026-12-14). The package is no longer marked
+  "Linux only". Tried on Plesk Obsidian 18.0.83, Windows Server 2022, IIS and MailEnable.
+- Alert mail on Windows goes through Plesk's own mail tool (plesk_sendmail.exe), because Windows has no
+  sendmail. It needs the administrator's e-mail address in Plesk as the sender. Each copy is sent as a mail of
+  its own.
+- "Run now" on the administrator's overview starts the background run on Windows too.
+- The check before an order no longer stops on Windows: PHP there cannot ask for CAA records, so that one
+  look is left to the certificate authority. All other checks run as on Linux.
+- The validation file needs no helper on Windows: IIS answers from the website's own folder, where the file
+  is written as the website's system user. The shared-folder helper stays Linux only.
+- Shared core moved from 0.24.1 to the current one. With it come the fixes made for the other panels since:
+  the two release keys for signed updates, certificate files for download, and one more try for a way of
+  proof the certificate authority gave nothing to place. The signed updater itself is not switched on in
+  Plesk yet.
+- Checked on the Windows dev server with sandbox certificates: order with file proof, issue, install on the
+  IIS site, served chain complete, validation file removed afterwards, reissue (new certificate installed,
+  old entry removed), HTTPS redirect and HSTS switched on and off, all five downloads, alert mail to a local
+  mailbox, the administrator's notification list, overview, logs, runs, settings, the reseller's read-only
+  list, and the ownership check between customers and towards a reseller's customer.
+- Checked again on the Linux dev server with the new core: lint, install, job, an order with file proof, the
+  overview, logs, settings, reseller list, "Run now" and alert mail.
+- Not tried on Windows: DNS proof and wildcard certificates, mail and webmail names, takeover of a
+  certificate installed by someone else, and migration from the 3.x extension. Alert mail there bounces to
+  Plesk's own postmaster address, not to the administrator.
+- New for testing: tools/qa-win.sh (build and install on the Windows dev server), tests/manual/win.sh (runs a
+  walk-*.sh check against the Windows server) and tests/manual/walk-run.sh ("Run now").
+
 0.23.0 (2026-12-12)
 Development version: not for production servers, not public.
 

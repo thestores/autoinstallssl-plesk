@@ -24,8 +24,8 @@ try {
 // the same sender the background job uses for alerts: mail to a local mailbox, then the administrator's list
 if (($argv[3] ?? '') === 'alert') {
     $mailer = new Modules_Sslautomation_NoticeMailer(
-        new SslPlugin\Alert\SendmailMailer(Modules_Sslautomation_Core::config()->brandName(), '/usr/sbin/sendmail', Modules_Sslautomation_Job::sender()),
+        Modules_Sslautomation_Job::mailer(),
         Modules_Sslautomation_Job::ownerName('c' . (int)$client->getId()),
     );
-    echo 'alert sent: ' . json_encode($mailer->send('postmaster@t1.plesk.ggssl.com', 'Test: "shop" & <more> ends in 5 days', "Hello,\n\nthe order for your certificate ends in 5 days.\nRenew it on the SSL Certificates page.\n")) . "\n";
+    echo 'alert sent: ' . json_encode($mailer->send((string)($argv[4] ?? 'postmaster@t1.plesk.ggssl.com'), 'Test: "shop" & <more> ends in 5 days', "Hello,\n\nthe order for your certificate ends in 5 days.\nRenew it on the SSL Certificates page.\n")) . "\n";
 }

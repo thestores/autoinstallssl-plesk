@@ -4,10 +4,9 @@
     <name>SSL Automation</name>
     <description>Order, validate, install and renew SSL certificates with a certificate token.</description>
     <category>security</category>
-    <version>0.23.0</version>
+    <version>0.24.0</version>
     <release>1</release>
     <vendor>GoGetSSL</vendor>
     <url>https://www.gogetssl.com/</url>
     <plesk_min_version>18.0.60</plesk_min_version>
-    <os>unix</os>
 </module>

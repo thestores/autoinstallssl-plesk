@@ -12,6 +12,12 @@ final class Modules_Sslautomation_Core
 {
     private static bool $booted = false;
 
+    /** Plesk for Windows: no sendmail, no shell helpers, IIS serves the websites. */
+    public static function onWindows(): bool
+    {
+        return PHP_OS_FAMILY === 'Windows';
+    }
+
     public static function boot(): void
     {
         if (self::$booted) {

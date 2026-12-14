@@ -85,7 +85,7 @@ final class Modules_Sslautomation_Job
             new Installer($api, $store, $panel->keys(), $sites, $panel->sites()),
             $keys,
             new Reissuer($api, $store, $keys),
-            new Alerts($store, new Modules_Sslautomation_NoticeMailer(new SendmailMailer($config->brandName(), '/usr/sbin/sendmail', self::sender()), self::ownerName(self::KEY . (int)$client->getId())), static fn (): string => $sites->contactEmail(), $config),
+            new Alerts($store, new Modules_Sslautomation_NoticeMailer(self::mailer(), self::ownerName(self::KEY . (int)$client->getId())), static fn (): string => $sites->contactEmail(), $config),
             $sites,
         );
 
@@ -102,6 +102,17 @@ final class Modules_Sslautomation_Job
             @touch($store->directory() . '/' . self::MARK);
             Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
         }
+    }
+
+    /** How alert mail leaves this server: sendmail on Linux, Plesk's own mail tool on Windows. */
+    public static function mailer(): \SslPlugin\Alert\Mailer
+    {
+        $name = Modules_Sslautomation_Core::config()->brandName();
+        if (Modules_Sslautomation_Core::onWindows()) {
+            return new Modules_Sslautomation_WindowsMailer($name, Modules_Sslautomation_WindowsMailer::binary(), self::sender(), rtrim(pm_Context::getVarDir(), '/\\') . DIRECTORY_SEPARATOR . 'tmp');
+        }
+
+        return new SendmailMailer($name, '/usr/sbin/sendmail', self::sender());
     }
 
     /**
@@ -309,10 +320,27 @@ final class Modules_Sslautomation_Job
     /** Starts a run now, detached, so the page that asked answers at once. The run's own lock keeps two apart. */
     public static function startInBackground(): bool
     {
-        $php    = dirname(rtrim(pm_Context::getPlibDir(), '/'), 3) . '/bin/php';
-        $script = rtrim(pm_Context::getPlibDir(), '/') . '/scripts/job.php';
+        $windows = Modules_Sslautomation_Core::onWindows();
+        $plib    = rtrim(pm_Context::getPlibDir(), '/\\');
+        $php     = dirname($plib, 3) . '/bin/php' . ($windows ? '.exe' : '');
+        $script  = $plib . '/scripts/job.php';
         if (!is_file($script) || !is_file($php) || !function_exists('exec')) {
             return false;
+        }
+        if ($windows) {
+            // "start /B" lets go of the new process at once; both paths are Plesk's own, quoted as a whole
+            $php    = str_replace('/', '\\', $php);
+            $script = str_replace('/', '\\', $script);
+            if (str_contains($php . $script, '"') || str_contains($php . $script, '%')) {
+                return false;
+            }
+            $handle = @popen('start "" /B "' . $php . '" -dauto_prepend_file=sdk.php "' . $script . '" >NUL 2>&1', 'r');
+            if ($handle === false) {
+                return false;
+            }
+            pclose($handle);
+
+            return true;
         }
         exec('nohup ' . escapeshellarg($php) . ' -dauto_prepend_file=sdk.php ' . escapeshellarg($script) . ' >/dev/null 2>&1 &');
 

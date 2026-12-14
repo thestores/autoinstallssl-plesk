@@ -13,7 +13,8 @@ use SslPlugin\Panel\ProofNames;
  *      (the extension itself never writes into a customer's folder);
  *   2. Plesk's shared folder: where nginx is in front, Plesk's bundled certificate extensions answer
  *      /.well-known/pki-validation/ of every website from one folder only root may write. The root helper
- *      "proof-file" writes there.
+ *      "proof-file" writes there. Linux only: on Windows IIS answers from the website's own folder, the
+ *      shared folder does not exist at this path and the helper is never called.
  * This class is only reached for a name the guard has confirmed as the owner's, which is what keeps one
  * customer from validating another customer's domain through the shared folder.
  */
