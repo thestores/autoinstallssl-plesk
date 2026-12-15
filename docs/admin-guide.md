@@ -132,6 +132,29 @@ Plesk gets no alert, and you get no message for it either.
 - Mail (IMAP, POP3, SMTP) and webmail follow the website's certificate unless the customer chose another one.
 - A wildcard also goes on the subdomains one level below that have no certificate of their own.
 
+## ACME subscriptions
+
+An ACME subscription is not added with a token. Plesk's own **ACME SSL** extension requests and renews
+these certificates; this extension is not involved and does not show them in its lists or alerts.
+
+What the server needs: Plesk 18.0.67 or newer, SSL It! 1.21 or newer, and the ACME SSL extension
+(Extensions catalog, or `plesk bin extension --install acme`).
+
+What the customer does, once per website:
+
+1. Take three values from the subscription's page where it was bought: **ACME server URL**, **EAB Key ID**
+   and **EAB HMAC Key**.
+2. In Plesk open the website, then **SSL/TLS Certificates**, and under *ACME CA Certificate* choose
+   **Request**.
+3. Paste the server URL into *ACME Directory URL* and the two keys into their fields.
+4. Tick only names that are in the subscription, keep *HTTP — a file on the website*, and choose
+   **Request**.
+
+The certificate is installed on the website and Plesk renews it by itself ("Managed by ACME renewal").
+
+Checked on Plesk 18.0.82 for Linux with one website name and the HTTP check. Not checked yet: a renewal,
+the DNS check, wildcards, the www and webmail names, Plesk for Windows.
+
 ## When domains and customers change
 
 - A removed or renamed domain, subdomain or alias is noticed within ten minutes; a certificate whose website

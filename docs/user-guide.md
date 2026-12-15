@@ -80,3 +80,7 @@ e-mail, or the order behind a certificate ends soon. They go to the contact addr
 - The certificate is replaced by itself before it ends, as long as the order behind it runs.
 - If you install another certificate on the website yourself (Let's Encrypt, an upload), it is left alone.
 - If a domain moves to another customer, your order stays in your list; the new owner adds their own token.
+- An ACME subscription has no token. Open your website's **SSL/TLS Certificates** page in Plesk, choose
+  **Request** under *ACME CA Certificate* and paste the ACME server URL, EAB Key ID and EAB HMAC Key from
+  your subscription. Plesk then gets and renews the certificate itself. If you do not see that choice, ask
+  your hosting provider: it needs Plesk's ACME SSL extension.
