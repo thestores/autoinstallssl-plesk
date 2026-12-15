@@ -14,7 +14,7 @@ server; they are kept in Plesk's own certificate storage of the website.
 
 ## Requirements
 
-- Plesk Obsidian 18.0.60 or newer on Linux (tried on 18.0.82, AlmaLinux 9).
+- Plesk Obsidian 18.0.60 or newer, on Linux or Windows (tried on 18.0.82, AlmaLinux 9, and 18.0.83, Windows Server 2022). The extension runs on the PHP built into Plesk; the PHP version of a website does not matter.
 - Outgoing HTTPS from the server to the certificate service.
 - Plesk's scheduler (it runs the background job every ten minutes).
 - For HSTS on the customer's page: Plesk's SSL It! extension (bundled with Plesk).
