@@ -118,6 +118,18 @@ $problem = static fn (string $key): string => isset($errors[$key]) ? '<p class="
     </div>
 
     <div class="sp-card">
+        <div class="sp-card__head"><h2 class="sp-subtitle">Updates</h2></div>
+        <div class="sp-card__body">
+            <input type="hidden" name="updates_shown" value="1">
+            <label class="sp-check">
+                <input type="checkbox" name="updates" value="auto"<?= ($values['updates'] ?? 'notify') === 'auto' ? ' checked' : '' ?>>
+                <span>Install new versions of the extension <strong>automatically</strong></span>
+            </label>
+            <p class="sp-help">Off by default: a new version is shown on the <a href="<?= $e($self . '?page=update') ?>">Updates</a> page and you install it. Either way a version is installed only after its publisher's signature and every file were checked.</p>
+        </div>
+    </div>
+
+    <div class="sp-card">
         <div class="sp-card__head"><h2 class="sp-subtitle">Test mode</h2></div>
         <div class="sp-card__body">
             <label class="sp-check">

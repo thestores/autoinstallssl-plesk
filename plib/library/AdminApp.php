@@ -15,6 +15,8 @@ use SslPlugin\Worker\LogBook;
  *   ?page=           every customer's certificates (POST do=run starts a background run now)
  *   ?page=settings   test mode, branding (name, logo, colour), links, validation and e-mail alerts (POST saves)
  *   ?page=log        what the background job did lately
+ *   ?page=update     the installed version, a newer signed release, the last update (POST do=check looks now,
+ *                    do=install starts the update in the background)
  *   ?page=logs       every call to the certificate service and every noted problem, per customer
  *                    (&account= one customer, &problems=1 only problems, &download=1 as a text file)
  *
@@ -27,6 +29,7 @@ final class Modules_Sslautomation_AdminApp
     /**
      * @param \Closure():bool        $startRun  starts a background run, true when it was started
      * @param \Closure(string):string $ownerName the name to show for an entry of the overview file
+     * @param \Closure(string):bool|null $startUpdate starts 'install' in the background, true when it was started
      * @param string[]|null          $only      null for the administrator; for a reseller the overview keys of
      *                                          the reseller and the reseller's customers: then only the list is
      *                                          shown, limited to them, and nothing can be started or changed
@@ -44,6 +47,8 @@ final class Modules_Sslautomation_AdminApp
         private readonly string $logDir = '',
         private readonly ?\Closure $checkOne = null,
         private readonly ?array $only = null,
+        private readonly ?Modules_Sslautomation_Updater $updater = null,
+        private readonly ?\Closure $startUpdate = null,
     ) {
     }
 
@@ -128,9 +133,43 @@ final class Modules_Sslautomation_AdminApp
         return match ($query['page'] ?? '') {
             'settings' => $this->settings($method, $post, $uploads),
             'logs'     => $this->logs($query),
+            'update'   => $this->update($method, $post),
             'log'      => $this->view->render('plesk/log', ['lines' => Modules_Sslautomation_Log::tail(200, $this->logFile), 'version' => $this->version]),
             default    => $this->overview($method, $query, $post),
         };
+    }
+
+    /** @param array<string,mixed> $post */
+    private function update(string $method, array $post): string
+    {
+        if ($this->updater === null) {
+            return $this->overview('GET', [], []);
+        }
+        $flash = null;
+        if (strtoupper($method) === 'POST') {
+            $do = is_string($post['do'] ?? null) ? $post['do'] : '';
+            if ($do === 'check' && $this->guard->accepts('update:check', $method, $post)) {
+                $state = $this->updater->check();
+                $flash = ($state['check_error'] ?? '') !== ''
+                    ? ['tone' => 'danger', 'title' => 'The look for a new version did not work', 'text' => (string)$state['check_error']]
+                    : ($state['available']
+                        ? ['tone' => 'info', 'title' => 'Version ' . (string)$state['latest'] . ' is available', 'text' => 'Its signature was checked.']
+                        : ['tone' => 'success', 'title' => 'You have the newest version', 'text' => 'Nothing newer has been released.']);
+            } elseif ($do === 'install' && $this->guard->accepts('update:install', $method, $post)) {
+                $flash = $this->startUpdate !== null && ($this->startUpdate)('install')
+                    ? ['tone' => 'success', 'title' => 'The update was started', 'text' => 'It takes about a minute. Reload this page to see the result.']
+                    : ['tone' => 'danger', 'title' => 'The update could not be started', 'text' => 'Start it from the command line: plesk bin extension --exec sslautomation update.php install'];
+            } else {
+                $flash = ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'The page was open for too long. Please try again.'];
+            }
+        }
+
+        return $this->view->render('plesk/update', [
+            'flash'     => $flash,
+            'state'     => $this->updater->state(),
+            'automatic' => Settings::current($this->settingsFile)['updates'] === 'auto',
+            'signing'   => \SslPlugin\Update\Signature::available(),
+        ]);
     }
 
     /**

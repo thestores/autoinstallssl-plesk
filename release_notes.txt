@@ -1,3 +1,23 @@
+0.25.0 (2026-12-15)
+Development version: not for production servers, not public.
+
+- New: updates from inside Plesk. The administrator's overview has an "Updates" button: the page shows the
+  installed version, a newer one with its release notes when there is one, and the result of the last update.
+- "Install version X" downloads the package and hands it to Plesk's own extension installer. Before that the
+  release's signature is checked against the publisher's keys built into the extension, the package against
+  the signed size and checksum, every file in it against the signed list, and the package must name this
+  extension and that version. A release that fails any check is not installed; an older or equal version
+  never is; a release signed for another product is refused.
+- Once a day the extension looks for a new version by itself. Settings has a new "Updates" card: "Install new
+  versions automatically" (off by default). A version Plesk's installer refused once is not tried again
+  automatically.
+- From the command line: plesk bin extension --exec sslautomation update.php status | check | install.
+- The signature is also checked on Plesk versions whose PHP is older than 8.4 (shared core 0.32.0).
+- No "go back" button: an earlier version is installed from its package by hand. Works as Plesk's own user,
+  no new root helper.
+- Documentation drafts: ACME subscriptions through Plesk's own ACME SSL extension; minimum Plesk 18.0.60.
+- Versions before this one cannot update themselves: install this package once by hand.
+
 0.24.1 (2026-12-14)
 Development version: not for production servers, not public.
 

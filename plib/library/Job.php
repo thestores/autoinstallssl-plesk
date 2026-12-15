@@ -320,11 +320,23 @@ final class Modules_Sslautomation_Job
     /** Starts a run now, detached, so the page that asked answers at once. The run's own lock keeps two apart. */
     public static function startInBackground(): bool
     {
+        return self::startScript('job.php');
+    }
+
+    /** Starts the update in the background: 'install' or 'check'. */
+    public static function startUpdate(string $what): bool
+    {
+        return in_array($what, ['install', 'check'], true) && self::startScript('update.php', $what);
+    }
+
+    /** Starts one of the extension's own scripts and lets go of it at once; the argument is a fixed word. */
+    private static function startScript(string $name, string $argument = ''): bool
+    {
         $windows = Modules_Sslautomation_Core::onWindows();
         $plib    = rtrim(pm_Context::getPlibDir(), '/\\');
         $php     = dirname($plib, 3) . '/bin/php' . ($windows ? '.exe' : '');
-        $script  = $plib . '/scripts/job.php';
-        if (!is_file($script) || !is_file($php) || !function_exists('exec')) {
+        $script  = $plib . '/scripts/' . $name;
+        if (!is_file($script) || !is_file($php) || !function_exists('exec') || preg_match('/^[a-z]*$/', $argument) !== 1) {
             return false;
         }
         if ($windows) {
@@ -334,7 +346,7 @@ final class Modules_Sslautomation_Job
             if (str_contains($php . $script, '"') || str_contains($php . $script, '%')) {
                 return false;
             }
-            $handle = @popen('start "" /B "' . $php . '" -dauto_prepend_file=sdk.php "' . $script . '" >NUL 2>&1', 'r');
+            $handle = @popen('start "" /B "' . $php . '" -dauto_prepend_file=sdk.php "' . $script . '"' . ($argument !== '' ? ' ' . $argument : '') . ' >NUL 2>&1', 'r');
             if ($handle === false) {
                 return false;
             }
@@ -342,7 +354,7 @@ final class Modules_Sslautomation_Job
 
             return true;
         }
-        exec('nohup ' . escapeshellarg($php) . ' -dauto_prepend_file=sdk.php ' . escapeshellarg($script) . ' >/dev/null 2>&1 &');
+        exec('nohup ' . escapeshellarg($php) . ' -dauto_prepend_file=sdk.php ' . escapeshellarg($script) . ($argument !== '' ? ' ' . escapeshellarg($argument) : '') . ' >/dev/null 2>&1 &');
 
         return true;
     }
@@ -357,7 +369,7 @@ final class Modules_Sslautomation_Job
         }
     }
 
-    /** The task in Plesk's scheduler: every ten minutes, at minutes of its own so servers do not all call at once. */
+    /** The tasks in Plesk's scheduler: the run every ten minutes, at minutes of its own so servers do not all call at once, and the daily look for an update. */
     public static function schedule(): void
     {
         self::unschedule();
@@ -372,6 +384,13 @@ final class Modules_Sslautomation_Job
         ]);
         $task->setCmd('job.php');
         pm_Scheduler::getInstance()->putTask($task);
+
+        // once a day, at a time of its own: look for a newer signed release (and install it when Settings say so)
+        $daily = new pm_Scheduler_Task();
+        $daily->setSchedule(['minute' => (string)random_int(0, 59), 'hour' => (string)random_int(0, 23), 'dom' => '*', 'month' => '*', 'dow' => '*']);
+        $daily->setCmd('update.php');
+        $daily->setArguments(['check', '--auto']);
+        pm_Scheduler::getInstance()->putTask($daily);
     }
 
     public static function unschedule(): void

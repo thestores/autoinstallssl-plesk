@@ -3,6 +3,24 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.25.0 – 2026-12-15
+- Updates from inside Plesk: the administrator's Updates page, a daily look for a new version, optional
+  automatic install. Every release is checked against the publisher's signature before Plesk installs it.
+
+## 0.24.0 – 0.24.1 – 2026-12-14
+- Runs on Plesk for Windows.
+- A certificate validated by a DNS record no longer waits an hour for a check that was asked too early.
+
+## 0.23.0 – 2026-12-12
+- Resellers get a read-only overview of their own and their customers' certificates.
+
+## 0.22.0 – 2026-12-10
+- The extension's ID is now `sslautomation`.
+
+## 0.21.0 – 0.21.1 – 2026-12-10
+- The DNS record is also added to the Plesk zone when other name servers answer for the domain.
+- Fix: a certificate that lost all its websites no longer puts itself back on a website.
+
 ## 0.20.1 – 2026-12-10
 - Documentation: administrator guide, user guide, compatibility page, this changelog.
 

@@ -16,7 +16,8 @@ server; they are kept in Plesk's own certificate storage of the website.
 
 - Plesk Obsidian 18.0.60 or newer, on Linux or Windows (tried on 18.0.82, AlmaLinux 9, and 18.0.83, Windows Server 2022). The extension runs on the PHP built into Plesk; the PHP version of a website does not matter.
 - Outgoing HTTPS from the server to the certificate service.
-- Plesk's scheduler (it runs the background job every ten minutes).
+- Plesk's scheduler (it runs the background job every ten minutes and the daily look for an update).
+- For updates from inside Plesk: outgoing HTTPS to ggssl.com.
 - For HSTS on the customer's page: Plesk's SSL It! extension (bundled with Plesk).
 
 ## Install, update, remove
@@ -26,6 +27,27 @@ Install or update from the package:
     plesk bin extension --install sslautomation_<version>.zip
 
 Installing a newer package over an older one is the update. Settings and the customers' certificates are kept.
+
+### Updates from inside Plesk
+
+The administrator's **Updates** page (button on the overview) shows the installed version and a newer one
+when there is one, with its release notes. Once a day the extension looks for a new version by itself.
+
+- **Install version X** downloads the package and hands it to Plesk's own extension installer. Before that
+  the release's signature is checked against the publisher's keys built into the extension, the package
+  against the signed size and checksum, and every file in it against the signed list. A package that fails
+  any check is not installed, and an older or equal version never is.
+- **Settings → Updates → Install new versions automatically** lets the daily look install a new version by
+  itself. It is off by default. A version Plesk's installer refused once is not tried again automatically.
+- The result of the last update is shown on the page. If an update did not work, the installed version stays.
+
+From the command line:
+
+    plesk bin extension --exec sslautomation update.php status
+    plesk bin extension --exec sslautomation update.php check
+    plesk bin extension --exec sslautomation update.php install
+
+There is no "go back" button: to return to an earlier version, install its package by hand.
 
 Check an installation:
 
@@ -174,7 +196,6 @@ the DNS check, wildcards, the www and webmail names, Plesk for Windows.
 
 - Extension data is not yet part of Plesk backups and migrations. After moving a server, customers add
   their tokens again; the installed certificates travel with the websites.
-- No update from inside Plesk yet; update with the package.
 - When Plesk is a hidden primary and other name servers answer for a domain, the DNS record is shown to the
   customer instead of placed.
 - A reseller has no overview of their customers' certificates.

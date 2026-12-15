@@ -50,6 +50,9 @@ class AdminController extends pm_Controller_Action
                 Modules_Sslautomation_Core::version(),
                 Modules_Sslautomation_Core::logFolder(),
                 Modules_Sslautomation_Job::runOne(...),
+                null,
+                Modules_Sslautomation_Updater::forPlesk(),
+                Modules_Sslautomation_Job::startUpdate(...),
             );
             // the log as a file is sent instead of a page: no Plesk frame around it
             $file = $app->download($request->isPost() ? 'POST' : 'GET', $request->getQuery());
