@@ -1,3 +1,19 @@
+0.26.0 (2026-12-18)
+Development version: not for production servers, not public.
+
+- The 54-character certificate tokens (TheSSLStore) work again. Such a token no longer works on its own, so
+  the server makes its calls with the hosting provider's reseller API credentials. Settings has a new card
+  "Reseller API credentials": Partner Code and API key, one pair for live certificates and one for Test mode.
+  "Save and try the credentials" says at once whether each pair is accepted.
+- The customer's token is still checked against its order before anything is called, and a customer can only
+  reach their own orders. The key is kept in a file only Plesk itself can read and is never shown again.
+- Until a pair is saved, adding such a token answers "Your hosting provider has not finished setting up this
+  kind of certificate on the server yet". The 64-character tokens need nothing new.
+- Shared core 0.38.0: OV / EV orders ask for the organisation; an order's wildcard extra names are offered on
+  the order form and the Replace page; a DNS proof is looked up before the certificate authority is asked.
+- Checked on the Linux test server: a TheSSLStore sandbox order from token to installed certificate.
+  Not checked yet: Windows with such a token, the OV / EV fields and wildcard extra names on Plesk.
+
 0.25.0 (2026-12-15)
 Development version: not for production servers, not public.
 
