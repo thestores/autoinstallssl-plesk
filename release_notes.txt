@@ -1,3 +1,21 @@
+0.27.1 (2026-12-18)
+Development version: not for production servers, not public.
+
+- Move from 3.x: an order is moved only when the website uses that order's current certificate. Before, an
+  older order of a domain that the earlier extension still listed as active (rows from before its 3.6.0), or
+  an order whose website got another certificate since, would have installed itself over what the website
+  uses now. Such an order is left with the earlier extension and the row says why; the customer can still add
+  its token on the SSL Certificates page.
+- The private key of an installed certificate is searched in every storage entry of the customer. Before, only
+  the newest 60 entries were looked at, so for a customer with many certificates the move (or adding a token of
+  an installed certificate) could end with "issued somewhere else".
+- The storage entry the earlier extension made for a moved order ("<domain>-<order>") is removed once a later
+  certificate of the order has replaced it, as the earlier extension did since its 3.4.5. Entries with other
+  names are never removed.
+- Checked on the Linux test server: a simulated 3.x row is refused while the website uses another certificate
+  and moved once it uses the order's own; a single-name TheSSLStore order was replaced and kept both its www.
+  and plain name. Not checked: an order really placed by 3.x, the clean-up of a real 3.x entry, Windows.
+
 0.27.0 (2026-12-18)
 Development version: not for production servers, not public.
 
