@@ -212,9 +212,14 @@ with them), and have both extensions in the same mode (test or real certificates
 "Move this order" (or "Move all that are ready", 15 at a time):
 
 1. checks the saved token with the certificate service: it must be that very order and it must have a certificate;
+   the website must use that certificate now (see "Website uses another certificate" below);
 2. puts the token on the list of the customer who owns the domain now;
 3. keeps the certificate that is installed (its private key is found in Plesk's storage), nothing is reissued;
 4. switches the order off in the earlier extension, so its tasks leave it alone.
+
+The storage entry the earlier extension made for the order (`<domain>-<order>`) is removed from Plesk once a
+later certificate of the order has replaced it, as the earlier extension did. Entries with other names are
+never removed.
 
 Customers are not asked for anything. When a step does not work out, nothing is changed and the order stays
 with the earlier extension; the row says why.
@@ -226,6 +231,7 @@ with the earlier extension; the row says why.
 | Waiting for a certificate | The earlier extension is in the middle of a replacement. Move it afterwards. |
 | No token / Token unreadable | The earlier extension has no usable token. The customer adds the token on the SSL Certificates page. |
 | Domain gone | The domain is not on this server any more; skipped. |
+| Website uses another certificate (shown after a try) | The website does not use this order's current certificate: a newer order of the same domain is on it, the customer put another certificate there, or it has none. Nothing is changed, so an older order can never put itself back over a newer one. If the order should protect the website, the customer adds its token on the SSL Certificates page. |
 | Replaced earlier / Ended | Nothing to move. |
 
 From the command line: `plesk bin extension --exec sslautomation migrate.php list | run [ROW]`.

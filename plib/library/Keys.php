@@ -78,7 +78,9 @@ final class Modules_Sslautomation_Keys implements \SslPlugin\Panel\Keys
         if ($wanted === []) {
             return null;
         }
-        foreach (array_slice($this->repository->entries(), 0, $limit) as $entry) {
+        // Every entry of the owner is looked at: they all come from one query here, so $limit (meant for panels
+        // that fetch keys one by one) would only hide the key of a customer with many certificates.
+        foreach ($this->repository->entries() as $entry) {
             $public = self::publicPart($entry['key']);
             if ($public !== '' && in_array($public, $wanted, true)) {
                 return ['id' => (string)$entry['id'], 'text' => $entry['key']];

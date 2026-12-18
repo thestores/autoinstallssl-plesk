@@ -8,6 +8,7 @@ use SslPlugin\Gateway\Environment;
 use SslPlugin\Gateway\GatewayException;
 use SslPlugin\Gateway\InvalidTokenException;
 use SslPlugin\Gateway\Token;
+use SslPlugin\Order\CertBundle;
 use SslPlugin\Order\InstallException;
 use SslPlugin\Order\Installer;
 use SslPlugin\Order\RedeemException;
@@ -26,7 +27,9 @@ use SslPlugin\Store\StoreData;
  *
  *  1. the row's token is checked with the certificate service (it must be that very order, with a certificate),
  *  2. the token goes onto the list of the customer who owns the domain now,
- *  3. the certificate that is installed stays: its private key is found in Plesk's storage, nothing is reissued,
+ *  3. the certificate that is installed stays: its private key is found in Plesk's storage, nothing is reissued.
+ *     An order whose certificate the website does not use now (an older order of the same domain, or a website
+ *     that got another certificate since) is not moved: it would put itself back over what is there,
  *  4. the 3.x row is switched off (the state 3.x itself uses for "replaced"), so its tasks leave the order alone.
  *
  * When step 3 does not work out nothing is kept here and the 3.x row stays as it was. The customer is never
@@ -160,17 +163,24 @@ final class Modules_Sslautomation_Migration
             if ($snapshot->stage !== Snapshot::STAGE_ISSUED) {
                 return self::done($rowId, $row['domain'], false, 'This order is waiting for its certificate. Move it once the certificate is installed.');
             }
+            $guard = new Modules_Sslautomation_Guard($client, false);
+            $panel = new Modules_Sslautomation_Panel($guard, (string)$client->getProperty('email'));
+            $print = CertBundle::publicFiles((array)($api->files($token)['files'] ?? []))->fingerprint;
+            if ($print === '' || $panel->sites()->fingerprint(self::plainName($row['domain'])) !== $print) {
+                return self::done($rowId, $row['domain'], false, 'The website does not use the current certificate of this order (it uses another one, or none). '
+                    . 'Nothing was changed. If this order should protect the website, the customer adds its token on the SSL Certificates page.');
+            }
             $had    = $store->read()->findByFingerprint($token->fingerprint());
             $record = (new Redeemer($api, $config->environment(), $store))->redeem($token->value())['record'];
             $added  = $had === null;
             $id     = $record->id;
             if ($record->installed === null || Installer::due($record)) {
-                $panel = new Modules_Sslautomation_Panel(new Modules_Sslautomation_Guard($client, false), (string)$client->getProperty('email'));
                 $sites = (new Installer($api, $store, $panel->keys(), $panel->domains(), $panel->sites()))->install($id)['sites'];
                 if ($sites === [] || array_filter($sites, static fn (string $why): bool => $why === '') === []) {
                     throw new InstallException('The certificate does not fit a website of ' . self::clientName($client) . ' on this server.');
                 }
             }
+            self::adopt($store, $id, new Modules_Sslautomation_Repository($guard), self::plainName($row['domain']), $row['order']);
         } catch (InstallException | GatewayException | InvalidTokenException | RedeemException $e) {
             if ($added && $id !== '') {
                 // nothing half-moved: the order stays with the earlier extension alone
@@ -267,6 +277,31 @@ final class Modules_Sslautomation_Migration
         }
 
         return null;
+    }
+
+    /**
+     * The storage entry 3.x made for this order ("<domain>-<order>" or "<domain>-<order>.<n>") becomes one of this
+     * extension's own: once a later certificate has replaced it, the regular cleanup removes it, as 3.x did.
+     * An entry with any other name was made by somebody else and is never removed from here.
+     */
+    private static function adopt(AccountStore $store, string $id, Modules_Sslautomation_Repository $repository, string $domain, string $order): void
+    {
+        try {
+            $keyId = (string)($store->read()->get($id)?->keyId ?? '');
+            $entry = ctype_digit($keyId) ? $repository->entry((int)$keyId) : null;
+            if ($entry === null || $order === '' || preg_match('/^(www\.|\*\.)?' . preg_quote($domain, '/') . '-' . preg_quote($order, '/') . '(\.\d+)?$/i', $entry['name']) !== 1) {
+                return;
+            }
+            $store->update(static function (StoreData $data) use ($id, $keyId): void {
+                $record = $data->get($id);
+                if ($record !== null) {
+                    $record->ownsKey($keyId);
+                    $data->put($record);
+                }
+            });
+        } catch (Throwable $e) {
+            // the order is moved all the same; the old entry just stays in Plesk
+        }
     }
 
     private static function plainName(string $name): string

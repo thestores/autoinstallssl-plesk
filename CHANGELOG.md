@@ -3,6 +3,11 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.27.1 – 2026-12-18
+- Move from 3.x: an order is moved only when the website uses that order's certificate now, so an older order
+  of a domain cannot put itself back over a newer one. The private key is found also for customers with many
+  certificates. The storage entry 3.x made is cleaned up after the next replacement.
+
 ## 0.27.0 – 2026-12-18
 - Move from AutoInstall SSL 3.x: an administrator page that moves the earlier extension's orders over, one by
   one or all at once, keeping the installed certificates. Customers are not asked for a token.
