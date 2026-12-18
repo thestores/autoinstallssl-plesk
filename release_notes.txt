@@ -1,3 +1,22 @@
+0.27.0 (2026-12-18)
+Development version: not for production servers, not public.
+
+- New: Move from AutoInstall SSL 3.x. When the earlier extension (ID autoinstallssl) has orders on the server,
+  the administrator's overview shows "Move from 3.x". The page lists every order of the earlier extension with
+  what happens to it. Both extensions can stay installed while orders are moved.
+- "Move this order" / "Move all that are ready" (15 at a time): the saved token is checked with the certificate
+  service (it must be that very order, with a certificate), it goes onto the list of the customer who owns the
+  domain now, the installed certificate is kept (its private key is found in Plesk's storage, nothing is
+  reissued), and the order is switched off in the earlier extension so its tasks leave it alone.
+- Customers are not asked for a token. When a step does not work out nothing is changed and the order stays
+  with the earlier extension; the row says why.
+- Not moved, with the reason shown: an order waiting for a new certificate, an order without a saved token, a
+  domain that is no longer on the server, replaced and ended orders. Nothing is moved while the two extensions
+  are in different modes (test / real) or before the reseller API credentials are saved.
+- From the command line: plesk bin extension --exec sslautomation migrate.php list | run [ROW].
+- Checked on the Linux test server with rows written the way the earlier extension writes them (the test
+  server has no working 3.x order). Not checked: an order really placed by 3.x, Windows.
+
 0.26.0 (2026-12-18)
 Development version: not for production servers, not public.
 
