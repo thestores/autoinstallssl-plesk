@@ -200,6 +200,38 @@ the DNS check, wildcards, the www and webmail names, Plesk for Windows.
   token to manage it.
 - The list and tokens of a removed Plesk user are deleted once Plesk confirms the user is gone.
 
+## Moving from AutoInstall SSL 3.x
+
+The earlier extension (AutoInstall SSL, 3.x) and this one can be installed side by side. When the earlier one
+has orders on the server, the overview shows a button **Move from 3.x**. The page lists every order of the
+earlier extension and says what happens to each.
+
+Before you start: save your reseller API credentials in Settings (the tokens of the earlier extension only work
+with them), and have both extensions in the same mode (test or real certificates).
+
+"Move this order" (or "Move all that are ready", 15 at a time):
+
+1. checks the saved token with the certificate service: it must be that very order and it must have a certificate;
+2. puts the token on the list of the customer who owns the domain now;
+3. keeps the certificate that is installed (its private key is found in Plesk's storage), nothing is reissued;
+4. switches the order off in the earlier extension, so its tasks leave it alone.
+
+Customers are not asked for anything. When a step does not work out, nothing is changed and the order stays
+with the earlier extension; the row says why.
+
+| Row says | Meaning |
+| --- | --- |
+| Ready to move | Will be moved as described. |
+| Moved | Done; this extension looks after the order now. |
+| Waiting for a certificate | The earlier extension is in the middle of a replacement. Move it afterwards. |
+| No token / Token unreadable | The earlier extension has no usable token. The customer adds the token on the SSL Certificates page. |
+| Domain gone | The domain is not on this server any more; skipped. |
+| Replaced earlier / Ended | Nothing to move. |
+
+From the command line: `plesk bin extension --exec sslautomation migrate.php list | run [ROW]`.
+
+Once nothing is left to move, remove AutoInstall SSL in Extensions. Its certificates stay installed.
+
 ## Where the data is
 
 - Settings, overview, logs: the extension's var folder, `/usr/local/psa/var/modules/sslautomation/`.

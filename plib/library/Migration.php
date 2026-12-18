@@ -1,0 +1,314 @@
+<?php
+
+declare(strict_types=1);
+
+use SslPlugin\Gateway\Client;
+use SslPlugin\Gateway\CurlTransport;
+use SslPlugin\Gateway\Environment;
+use SslPlugin\Gateway\GatewayException;
+use SslPlugin\Gateway\InvalidTokenException;
+use SslPlugin\Gateway\Token;
+use SslPlugin\Order\InstallException;
+use SslPlugin\Order\Installer;
+use SslPlugin\Order\RedeemException;
+use SslPlugin\Order\Redeemer;
+use SslPlugin\Order\Snapshot;
+use SslPlugin\Store\ServerId;
+use SslPlugin\Store\AccountStore;
+use SslPlugin\Store\StoreData;
+
+/**
+ * Moves the orders of the earlier extension "AutoInstall SSL" 3.x (ID autoinstallssl) over to this one.
+ *
+ * 3.x keeps one row per order in Plesk's own database (tss_autoinstall_subscription) with the order's token,
+ * and installs its certificates into Plesk's certificate storage, private key included. Both extensions can be
+ * installed side by side, so an order is moved one at a time:
+ *
+ *  1. the row's token is checked with the certificate service (it must be that very order, with a certificate),
+ *  2. the token goes onto the list of the customer who owns the domain now,
+ *  3. the certificate that is installed stays: its private key is found in Plesk's storage, nothing is reissued,
+ *  4. the 3.x row is switched off (the state 3.x itself uses for "replaced"), so its tasks leave the order alone.
+ *
+ * When step 3 does not work out nothing is kept here and the 3.x row stays as it was. The customer is never
+ * asked for a token. A token is never shown or logged.
+ */
+final class Modules_Sslautomation_Migration
+{
+    public const TABLE = 'tss_autoinstall_subscription';
+    public const OLD   = 'autoinstallssl';
+    /** what 3.x shows as the reason of a switched-off row; also how a moved row is recognised */
+    public const MARK  = 'Moved to SSL Automation';
+    /** orders moved by one press of "Move all": each takes a few seconds */
+    public const BATCH = 15;
+
+    /** Is there anything of 3.x on this server at all */
+    public static function available(): bool
+    {
+        try {
+            return pm_Bootstrap::getDbAdapter()->fetchOne('SHOW TABLES LIKE ' . pm_Bootstrap::getDbAdapter()->quote(self::TABLE)) !== false;
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
+    /** The environment 3.x works in, as this extension names it; '' when it cannot be read */
+    public static function oldEnvironment(): string
+    {
+        try {
+            $mode = pm_Bootstrap::getDbAdapter()->fetchOne(
+                'SELECT ms.value FROM ModuleSettings ms JOIN Modules m ON m.id = ms.module_id WHERE m.name = ? AND ms.name = ?',
+                [self::OLD, 'autoInstallSSLApiMode']
+            );
+        } catch (Throwable $e) {
+            return '';
+        }
+
+        return $mode === false || $mode === null ? '' : (strtoupper((string)$mode) === 'TEST' ? Environment::SANDBOX : Environment::PRODUCTION);
+    }
+
+    /**
+     * Every 3.x order with what would happen to it. No call leaves the server for this.
+     *
+     * @return array<int,array{id:int,order:string,domain:string,plan:string,owner:string,owner_id:int,expires:string,note:string}>
+     *         plan: ready | moved | replaced | ended | no_token | bad_token | gone | busy
+     */
+    public static function rows(): array
+    {
+        if (!self::available()) {
+            return [];
+        }
+        $out   = [];
+        $today = gmdate('Y-m-d');
+        foreach (pm_Bootstrap::getDbAdapter()->fetchAll('SELECT * FROM ' . self::TABLE . ' ORDER BY domain_name ASC, store_order_id ASC') as $row) {
+            $domain = self::plainName((string)$row['domain_name']);
+            $owner  = self::ownerOf($domain);
+            $note   = '';
+            if ((string)$row['status'] === '2') {
+                $plan = str_starts_with((string)$row['reissue_error_message'], self::MARK) ? 'moved' : 'replaced';
+            } elseif (!empty($row['order_expiry_date']) && (string)$row['order_expiry_date'] < $today) {
+                $plan = 'ended';
+            } elseif (trim((string)$row['token']) === '') {
+                $plan = 'no_token';
+            } elseif (self::token((string)$row['token']) === null) {
+                $plan = 'bad_token';
+            } elseif ($owner === null) {
+                $plan = 'gone';
+            } elseif ((string)$row['is_active'] === '0' && (string)$row['status'] === '1') {
+                $plan = 'busy';
+            } else {
+                $plan = 'ready';
+            }
+            $out[] = [
+                'id'       => (int)$row['id'],
+                'order'    => (string)$row['store_order_id'],
+                'domain'   => (string)$row['domain_name'],
+                'plan'     => $plan,
+                'owner'    => $owner === null ? '' : self::clientName($owner),
+                'owner_id' => $owner === null ? 0 : (int)$owner->getId(),
+                'expires'  => (string)($row['cert_expiry_date'] ?? ''),
+                'note'     => $note,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Moves one order.
+     *
+     * @return array{ok:bool,message:string}
+     */
+    public static function move(int $rowId): array
+    {
+        $db  = pm_Bootstrap::getDbAdapter();
+        $row = null;
+        foreach (self::rows() as $candidate) {
+            if ($candidate['id'] === $rowId) {
+                $row = $candidate;
+            }
+        }
+        if ($row === null) {
+            return self::done($rowId, '', false, 'This order is no longer in the list of the earlier extension.');
+        }
+        if ($row['plan'] !== 'ready') {
+            return self::done($rowId, $row['domain'], false, self::why($row['plan']));
+        }
+        $config = Modules_Sslautomation_Core::config();
+        $old    = self::oldEnvironment();
+        if ($old !== '' && $old !== $config->environment()->mode()) {
+            return self::done($rowId, $row['domain'], false, $old === Environment::SANDBOX
+                ? 'The earlier extension works in test mode and this one does not. Switch Test mode on in Settings first.'
+                : 'The earlier extension works with real certificates and this one is in Test mode. Switch Test mode off in Settings first.');
+        }
+        $raw    = (string)$db->fetchOne('SELECT token FROM ' . self::TABLE . ' WHERE id = ?', [$rowId]);
+        $token  = self::token($raw);
+        $client = pm_Client::getByClientId($row['owner_id']);
+        $store  = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
+        $log    = new \SslPlugin\Support\ActivityLog($store->directory());
+        $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Sslautomation_Core::broker((int)$client->getId()));
+        $added  = false;
+        $id     = '';
+
+        try {
+            $snapshot = Snapshot::fromGateway($api->details($token));
+            if ($snapshot->orderRef !== '' && $row['order'] !== '' && $snapshot->orderRef !== $row['order']) {
+                return self::done($rowId, $row['domain'], false, 'The saved token belongs to another order (' . $snapshot->orderRef . '). Nothing was changed.');
+            }
+            if ($snapshot->stage === Snapshot::STAGE_ENDED) {
+                return self::done($rowId, $row['domain'], false, 'The certificate service says this order was cancelled or has ended. Nothing was changed.');
+            }
+            if ($snapshot->stage !== Snapshot::STAGE_ISSUED) {
+                return self::done($rowId, $row['domain'], false, 'This order is waiting for its certificate. Move it once the certificate is installed.');
+            }
+            $had    = $store->read()->findByFingerprint($token->fingerprint());
+            $record = (new Redeemer($api, $config->environment(), $store))->redeem($token->value())['record'];
+            $added  = $had === null;
+            $id     = $record->id;
+            if ($record->installed === null || Installer::due($record)) {
+                $panel = new Modules_Sslautomation_Panel(new Modules_Sslautomation_Guard($client, false), (string)$client->getProperty('email'));
+                $sites = (new Installer($api, $store, $panel->keys(), $panel->domains(), $panel->sites()))->install($id)['sites'];
+                if ($sites === [] || array_filter($sites, static fn (string $why): bool => $why === '') === []) {
+                    throw new InstallException('The certificate does not fit a website of ' . self::clientName($client) . ' on this server.');
+                }
+            }
+        } catch (InstallException | GatewayException | InvalidTokenException | RedeemException $e) {
+            if ($added && $id !== '') {
+                // nothing half-moved: the order stays with the earlier extension alone
+                $store->update(static fn (StoreData $data) => $data->remove($id));
+            }
+            Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
+
+            return self::done($rowId, $row['domain'], false, $e->getMessage() . ' Nothing was changed; the earlier extension keeps this order.');
+        }
+
+        $db->update(
+            self::TABLE,
+            ['is_active' => 0, 'status' => 2, 'reissue_error_message' => self::MARK . ' on ' . gmdate('Y-m-d')],
+            $db->quoteInto('id = ?', $rowId)
+        );
+        $log->note('info', 'Order ' . $row['order'] . ' (' . $row['domain'] . ') was moved here from the earlier extension');
+        Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
+        Modules_Sslautomation_Log::add('run', 'Moved from 3.x: ' . $row['domain'] . ', order ' . $row['order'] . ', to ' . self::clientName($client));
+        // the overview learns about the new certificate at once
+        Modules_Sslautomation_Job::runOne(Modules_Sslautomation_Core::ownerKey((int)$client->getId()));
+
+        return self::done($rowId, $row['domain'], true, 'Moved to ' . self::clientName($client) . '. The installed certificate was kept; the earlier extension no longer touches this order.');
+    }
+
+    /**
+     * Moves every order that is ready, at most BATCH at a time.
+     *
+     * @return array{moved:int,failed:int,left:int}
+     */
+    public static function moveAll(int $limit = self::BATCH): array
+    {
+        $ready = array_values(array_filter(self::rows(), static fn (array $r): bool => $r['plan'] === 'ready'));
+        $moved = 0;
+        $fail  = 0;
+        $tried = [];
+        foreach (self::results() as $id => $result) {
+            if (!$result['ok']) {
+                $tried[$id] = true; // tried before and refused: last in the queue
+            }
+        }
+        usort($ready, static fn (array $a, array $b): int => (int)isset($tried[$a['id']]) <=> (int)isset($tried[$b['id']]));
+        foreach (array_slice($ready, 0, max(1, $limit)) as $row) {
+            self::move($row['id'])['ok'] ? $moved++ : $fail++;
+        }
+
+        return ['moved' => $moved, 'failed' => $fail, 'left' => max(0, count($ready) - $moved - $fail)];
+    }
+
+    /** @return array<int,array{at:int,ok:bool,message:string,domain:string}> what the last try said, by row */
+    public static function results(): array
+    {
+        $data = json_decode((string)@file_get_contents(self::file()), true);
+        $out  = [];
+        foreach (is_array($data) ? $data : [] as $id => $entry) {
+            if (is_array($entry)) {
+                $out[(int)$id] = ['at' => (int)($entry['at'] ?? 0), 'ok' => (bool)($entry['ok'] ?? false), 'message' => (string)($entry['message'] ?? ''), 'domain' => (string)($entry['domain'] ?? '')];
+            }
+        }
+
+        return $out;
+    }
+
+    public static function why(string $plan): string
+    {
+        return match ($plan) {
+            'ready'     => 'Will be moved: the token goes to the domain\'s owner, the installed certificate stays.',
+            'moved'     => 'Moved.',
+            'replaced'  => 'Replaced by a newer order in the earlier extension; nothing to move.',
+            'ended'     => 'The order has ended; nothing to move.',
+            'no_token'  => 'The earlier extension has no token for this order. The customer adds the token on the SSL Certificates page.',
+            'bad_token' => 'The saved token cannot be read. The customer adds the token on the SSL Certificates page.',
+            'gone'      => 'The domain is not on this server any more; skipped.',
+            'busy'      => 'The earlier extension is waiting for a new certificate for this order. Move it once that is installed.',
+            default     => '',
+        };
+    }
+
+    /**
+     * A 3.x token as this extension takes it: 3.x keeps the seller's 40-character token, here its unpadded
+     * base64 form is used (what the customer gets today).
+     */
+    public static function token(string $saved): ?Token
+    {
+        $saved = trim($saved);
+        foreach ([$saved, rtrim(base64_encode($saved), '=')] as $candidate) {
+            try {
+                $token = Token::parse($candidate);
+                if ($token->vendor() === Token::VENDOR_TSS) {
+                    return $token;
+                }
+            } catch (InvalidTokenException $e) {
+                // try the other form
+            }
+        }
+
+        return null;
+    }
+
+    private static function plainName(string $name): string
+    {
+        return strtolower((string)preg_replace('/^(www\.|\*\.)/i', '', trim($name)));
+    }
+
+    private static function ownerOf(string $domain): ?pm_Client
+    {
+        if ($domain === '') {
+            return null;
+        }
+        try {
+            return pm_Domain::getByName($domain)->getClient();
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
+    private static function clientName(pm_Client $client): string
+    {
+        return Modules_Sslautomation_Job::ownerName(Modules_Sslautomation_Core::ownerKey((int)$client->getId()));
+    }
+
+    private static function file(): string
+    {
+        return rtrim(pm_Context::getVarDir(), '/\\') . '/migration.json';
+    }
+
+    /** @return array{ok:bool,message:string} */
+    private static function done(int $rowId, string $domain, bool $ok, string $message): array
+    {
+        $all         = self::results();
+        $all[$rowId] = ['at' => time(), 'ok' => $ok, 'message' => $message, 'domain' => $domain];
+        $temp        = self::file() . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        if (@file_put_contents($temp, (string)json_encode($all, JSON_UNESCAPED_SLASHES), LOCK_EX) !== false) {
+            @chmod($temp, 0600);
+            if (!@rename($temp, self::file())) {
+                @unlink($temp);
+            }
+        }
+
+        return ['ok' => $ok, 'message' => $message];
+    }
+}

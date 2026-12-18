@@ -3,6 +3,10 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.27.0 – 2026-12-18
+- Move from AutoInstall SSL 3.x: an administrator page that moves the earlier extension's orders over, one by
+  one or all at once, keeping the installed certificates. Customers are not asked for a token.
+
 ## 0.26.0 – 2026-12-18
 - The 54-character (TheSSLStore) tokens work again: the administrator enters the reseller Partner Code and API
   key once on Settings.

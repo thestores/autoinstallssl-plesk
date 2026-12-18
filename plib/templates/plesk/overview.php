@@ -40,6 +40,9 @@ $ago = static function (int $time): string {
         <a class="sp-btn" href="<?= $e($self . '?page=log') ?>">Runs</a>
         <a class="sp-btn" href="<?= $e($self . '?page=settings') ?>">Settings</a>
         <a class="sp-btn" href="<?= $e($self . '?page=update') ?>">Updates</a>
+<?php if (!empty($migration)): ?>
+        <a class="sp-btn" href="<?= $e($self . '?page=migrate') ?>">Move from 3.x</a>
+<?php endif; ?>
         <form method="post" action="<?= $e($self) ?>">
             <input type="hidden" name="<?= $e($guard::FIELD) ?>" value="<?= $e($guard->token('run')) ?>">
             <input type="hidden" name="do" value="run">

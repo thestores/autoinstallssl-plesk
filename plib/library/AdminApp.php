@@ -22,6 +22,8 @@ use SslPlugin\Worker\LogBook;
  *   ?page=log        what the background job did lately
  *   ?page=update     the installed version, a newer signed release, the last update (POST do=check looks now,
  *                    do=install starts the update in the background)
+ *   ?page=migrate    the orders of the earlier extension (3.x) with what happens to each (POST do=move one,
+ *                    do=all every order that is ready)
  *   ?page=logs       every call to the certificate service and every noted problem, per customer
  *                    (&account= one customer, &problems=1 only problems, &download=1 as a text file)
  *
@@ -56,6 +58,7 @@ final class Modules_Sslautomation_AdminApp
         private readonly ?\Closure $startUpdate = null,
         private readonly string $credentialsFile = '',
         private readonly ?\Closure $checkCredentials = null,
+        private readonly bool $migration = false,
     ) {
     }
 
@@ -141,9 +144,50 @@ final class Modules_Sslautomation_AdminApp
             'settings' => $this->settings($method, $post, $uploads),
             'logs'     => $this->logs($query),
             'update'   => $this->update($method, $post),
+            'migrate'  => $this->migrate($method, $post),
             'log'      => $this->view->render('plesk/log', ['lines' => Modules_Sslautomation_Log::tail(200, $this->logFile), 'version' => $this->version]),
             default    => $this->overview($method, $query, $post),
         };
+    }
+
+    /**
+     * The orders of the earlier extension. The work itself is Modules_Sslautomation_Migration's.
+     *
+     * @param array<string,mixed> $post
+     */
+    private function migrate(string $method, array $post): string
+    {
+        if (!$this->migration) {
+            return $this->overview('GET', [], []);
+        }
+        $flash = null;
+        if (strtoupper($method) === 'POST') {
+            $do = is_string($post['do'] ?? null) ? $post['do'] : '';
+            $id = is_string($post['row'] ?? null) && ctype_digit($post['row']) ? (int)$post['row'] : 0;
+            if ($do === 'move' && $id > 0 && $this->guard->accepts('migrate:' . $id, $method, $post)) {
+                $result = Modules_Sslautomation_Migration::move($id);
+                $flash  = ['tone' => $result['ok'] ? 'success' : 'warning', 'title' => $result['ok'] ? 'The order was moved' : 'The order was not moved', 'text' => $result['message']];
+            } elseif ($do === 'all' && $this->guard->accepts('migrate:all', $method, $post)) {
+                $result = Modules_Sslautomation_Migration::moveAll();
+                $flash  = [
+                    'tone'  => $result['failed'] > 0 ? 'warning' : 'success',
+                    'title' => $result['moved'] . ' moved' . ($result['failed'] > 0 ? ', ' . $result['failed'] . ' not moved' : ''),
+                    'text'  => $result['left'] > 0 ? $result['left'] . ' more are ready: press the button again.' : 'The rows below say what happened to each order.',
+                ];
+            } else {
+                $flash = ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'The page was open for too long. Please try again.'];
+            }
+        }
+        $old = Modules_Sslautomation_Migration::oldEnvironment();
+
+        return $this->view->render('plesk/migrate', [
+            'flash'    => $flash,
+            'rows'     => Modules_Sslautomation_Migration::rows(),
+            'results'  => Modules_Sslautomation_Migration::results(),
+            'mismatch' => $old !== '' && $old !== Settings::current($this->settingsFile)['environment'],
+            'oldTest'  => $old === 'sandbox',
+            'credentials' => Credentials::load($this->credentialsFile)->pair($old !== '' ? $old : 'production') !== null,
+        ]);
     }
 
     /** @param array<string,mixed> $post */
@@ -252,6 +296,7 @@ final class Modules_Sslautomation_AdminApp
             'scheduled' => $this->scheduled,
             'sandbox'   => $this->only === null && Settings::current($this->settingsFile)['environment'] === 'sandbox',
             'version'   => $this->version,
+            'migration' => $this->migration && $this->only === null,
         ]);
     }
 
