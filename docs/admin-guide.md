@@ -117,6 +117,20 @@ Every customer's certificates with status, end date and last check; what needs a
 | The same for a wildcard name, after (minutes) | Default 65. 0 = never. |
 | Test mode | Tokens are checked against the test environment; certificates are not trusted by browsers. Switch it off before customers use the extension. |
 
+### Reseller API credentials (TheSSLStore tokens)
+
+The 54-character certificate tokens (TheSSLStore) no longer work on their own. The server makes every call for
+such a token with your reseller **Partner Code** and **API key** (from the API settings of your reseller
+account). Enter them once on Settings, card "Reseller API credentials": one pair for live certificates, and a
+test pair that is only used while Test mode is on. "Save and try the credentials" tells you at once whether
+each pair is accepted.
+
+- The customer's token is still checked against its order first; a customer can only reach their own orders.
+- The key is kept in a file only Plesk itself can read, is never shown again and never reaches a customer.
+- Until a pair is saved, a customer who adds such a token sees "Your hosting provider has not finished setting
+  up this kind of certificate on the server yet", and nothing is lost: it works once the pair is there.
+- The 64-character tokens (GoGetSSL) need nothing here.
+
 ## How a domain is proven
 
 File and DNS record come first; an approval e-mail is only the fallback.
