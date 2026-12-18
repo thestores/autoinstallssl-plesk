@@ -1,3 +1,20 @@
+0.28.0 (2026-12-18)
+Development version: not for production servers, not public.
+
+- Move from 3.x: orders the earlier extension keeps without a token are moved too. Such rows come from its sync
+  script (certificates found in Plesk and never given a token); before, the customer had to find the token
+  and add it. Now the token is read from the order itself, by the order number in the row, with the reseller
+  API credentials. The page marks these rows "read from the order".
+- A token read this way passes the same checks as a saved one: it must be that very order, the order must have
+  a certificate, and the website must use that certificate now. It is stored only on the customer's list,
+  never written back to the earlier extension, shown or logged.
+- Only an order of the reseller account the credentials belong to can be read; for any other order number the
+  row says so and nothing is changed. A row with neither token nor order number stays "No token".
+- Checked on the Linux test server with rows written the way the earlier extension writes them: a row without
+  a token was moved (certificate kept); the number of an order installed on another website, a number that is
+  no order of the account and a row without a number were refused with nothing changed. Not checked: an order
+  really placed by 3.x, Windows.
+
 0.27.1 (2026-12-18)
 Development version: not for production servers, not public.
 
