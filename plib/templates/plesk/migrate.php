@@ -83,7 +83,7 @@ $can   = !$mismatch && $credentials;
             <div class="sp-list__cell"><span class="sp-badge<?= $tone !== '' ? ' sp-badge--' . $e($tone) : '' ?>"><?= $e($label) ?></span></div>
             <div class="sp-list__cell"><span class="sp-list__label">Expires </span><?= $row['expires'] !== '' ? $e($row['expires']) : '<span class="sp-muted">Unknown</span>' ?></div>
             <div class="sp-list__cell"><span class="sp-list__label">Order </span><?= $e($row['order']) ?></div>
-            <p class="sp-list__problem"><?= $e($last !== null && !($row['plan'] === 'ready' && $last['ok']) && $row['plan'] !== 'moved' ? 'Last try, ' . gmdate('j M Y, H:i', $last['at']) . ' UTC: ' . $last['message'] : Modules_Sslautomation_Migration::why($row['plan'])) ?></p>
+            <p class="sp-list__problem"><?= $e($last !== null && !($row['plan'] === 'ready' && $last['ok']) && $row['plan'] !== 'moved' ? 'Last try, ' . gmdate('j M Y, H:i', $last['at']) . ' UTC: ' . $last['message'] : ($row['note'] !== '' ? $row['note'] : Modules_Sslautomation_Migration::why($row['plan']))) ?></p>
 <?php if ($can && $row['plan'] === 'ready'): ?>
             <div class="sp-list__problem sp-row">
                 <form method="post" action="<?= $e($self . '?page=migrate') ?>">

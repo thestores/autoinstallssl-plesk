@@ -3,6 +3,10 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.28.0 – 2026-12-18
+- Move from 3.x: orders the earlier extension keeps without a token are moved too. The token is read from the
+  order by its number with the reseller API credentials; the customer is not asked.
+
 ## 0.27.1 – 2026-12-18
 - Move from 3.x: an order is moved only when the website uses that order's certificate now, so an older order
   of a domain cannot put itself back over a newer one. The private key is found also for customers with many

@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use SslPlugin\Gateway\Client;
+use SslPlugin\Gateway\Credentials;
 use SslPlugin\Gateway\CurlTransport;
 use SslPlugin\Gateway\Environment;
 use SslPlugin\Gateway\GatewayException;
 use SslPlugin\Gateway\InvalidTokenException;
 use SslPlugin\Gateway\Token;
+use SslPlugin\Gateway\TransportException;
 use SslPlugin\Order\CertBundle;
 use SslPlugin\Order\InstallException;
 use SslPlugin\Order\Installer;
@@ -34,6 +36,10 @@ use SslPlugin\Store\StoreData;
  *
  * When step 3 does not work out nothing is kept here and the 3.x row stays as it was. The customer is never
  * asked for a token. A token is never shown or logged.
+ *
+ * Rows 3.x keeps without a token (found by its sync script and never given one) are moved too: the token is
+ * read from the order itself, by the order number, with the reseller API credentials. It then passes the same
+ * checks as a saved one and is stored only on the customer's list.
  */
 final class Modules_Sslautomation_Migration
 {
@@ -90,16 +96,17 @@ final class Modules_Sslautomation_Migration
                 $plan = str_starts_with((string)$row['reissue_error_message'], self::MARK) ? 'moved' : 'replaced';
             } elseif (!empty($row['order_expiry_date']) && (string)$row['order_expiry_date'] < $today) {
                 $plan = 'ended';
-            } elseif (trim((string)$row['token']) === '') {
-                $plan = 'no_token';
-            } elseif (self::token((string)$row['token']) === null) {
-                $plan = 'bad_token';
             } elseif ($owner === null) {
                 $plan = 'gone';
             } elseif ((string)$row['is_active'] === '0' && (string)$row['status'] === '1') {
                 $plan = 'busy';
-            } else {
+            } elseif (self::token((string)$row['token']) !== null) {
                 $plan = 'ready';
+            } elseif (self::orderNumber((string)$row['store_order_id']) !== '') {
+                $plan = 'ready';
+                $note = 'Will be moved: the earlier extension has no usable token for this order, so it is read from the order with your API credentials. The installed certificate stays.';
+            } else {
+                $plan = trim((string)$row['token']) === '' ? 'no_token' : 'bad_token';
             }
             $out[] = [
                 'id'       => (int)$row['id'],
@@ -144,7 +151,10 @@ final class Modules_Sslautomation_Migration
                 : 'The earlier extension works with real certificates and this one is in Test mode. Switch Test mode off in Settings first.');
         }
         $raw    = (string)$db->fetchOne('SELECT token FROM ' . self::TABLE . ' WHERE id = ?', [$rowId]);
-        $token  = self::token($raw);
+        $token  = self::token($raw) ?? self::fetchToken($row['order'], $config->environment());
+        if (!$token instanceof Token) {
+            return self::done($rowId, $row['domain'], false, $token . ' Nothing was changed.');
+        }
         $client = pm_Client::getByClientId($row['owner_id']);
         $store  = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
         $log    = new \SslPlugin\Support\ActivityLog($store->directory());
@@ -250,7 +260,7 @@ final class Modules_Sslautomation_Migration
             'moved'     => 'Moved.',
             'replaced'  => 'Replaced by a newer order in the earlier extension; nothing to move.',
             'ended'     => 'The order has ended; nothing to move.',
-            'no_token'  => 'The earlier extension has no token for this order. The customer adds the token on the SSL Certificates page.',
+            'no_token'  => 'The earlier extension has neither a token nor an order number for this order. The customer adds the token on the SSL Certificates page.',
             'bad_token' => 'The saved token cannot be read. The customer adds the token on the SSL Certificates page.',
             'gone'      => 'The domain is not on this server any more; skipped.',
             'busy'      => 'The earlier extension is waiting for a new certificate for this order. Move it once that is installed.',
@@ -302,6 +312,51 @@ final class Modules_Sslautomation_Migration
         } catch (Throwable $e) {
             // the order is moved all the same; the old entry just stays in Plesk
         }
+    }
+
+    /** The order number of a row as the certificate service takes it, '' when it is not one */
+    private static function orderNumber(string $order): string
+    {
+        $order = trim($order);
+
+        return preg_match('/^[1-9][0-9]{0,14}$/', $order) === 1 ? $order : '';
+    }
+
+    /**
+     * The token of an order 3.x has no usable token for, read from the order by its number with the reseller API
+     * credentials (the same call that confirms a customer's token). Only an order of this reseller account answers.
+     *
+     * @return Token|string the token, or why it could not be read
+     */
+    private static function fetchToken(string $order, Environment $environment): Token|string
+    {
+        $order = self::orderNumber($order);
+        if ($order === '') {
+            return 'The earlier extension has neither a token nor an order number for this order. The customer adds the token on the SSL Certificates page.';
+        }
+        $header = Credentials::load(Modules_Sslautomation_Core::credentialsFile())->header($environment->mode());
+        if ($header === null) {
+            return 'The earlier extension has no token for this order, and no reseller API credentials are saved to read it with. Save them in Settings first.';
+        }
+        try {
+            $answer = (new CurlTransport())->send(
+                'GET',
+                $environment->baseFor(Token::VENDOR_TSS) . '/certificates/tls/' . $order,
+                ['Accept: application/json', 'Authorization: ' . $header, 'User-Agent: cpanel-plugin/' . \SslPlugin\Version::current()],
+                null,
+                Client::READ_TIMEOUT
+            );
+        } catch (TransportException $e) {
+            return 'The certificate service did not answer when the token of this order was read. Please try again later.';
+        }
+        if ($answer->status === 401) {
+            return 'The saved reseller API credentials were not accepted. Check them in Settings.';
+        }
+        $data = $answer->status === 200 ? json_decode($answer->body, true) : null;
+        $item = is_array($data) && is_array($data['items'][0] ?? null) ? $data['items'][0] : [];
+        $token = (string)($item['id'] ?? '') === $order ? self::token((string)($item['token'] ?? '')) : null;
+
+        return $token ?? 'Order ' . $order . ' could not be read with your reseller API credentials (it may belong to another reseller account). The customer adds the token on the SSL Certificates page.';
     }
 
     private static function plainName(string $name): string

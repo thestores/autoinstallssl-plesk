@@ -229,7 +229,8 @@ with the earlier extension; the row says why.
 | Ready to move | Will be moved as described. |
 | Moved | Done; this extension looks after the order now. |
 | Waiting for a certificate | The earlier extension is in the middle of a replacement. Move it afterwards. |
-| No token / Token unreadable | The earlier extension has no usable token. The customer adds the token on the SSL Certificates page. |
+| Ready to move, "read from the order" | The earlier extension has no usable token for the order (it was found by its sync script and never given one). The token is read from the order itself, by its order number, with your reseller API credentials, and then passes the same checks as a saved one. Only an order of your own reseller account can be read. |
+| No token / Token unreadable | The earlier extension has neither a usable token nor an order number. The customer adds the token on the SSL Certificates page. |
 | Domain gone | The domain is not on this server any more; skipped. |
 | Website uses another certificate (shown after a try) | The website does not use this order's current certificate: a newer order of the same domain is on it, the customer put another certificate there, or it has none. Nothing is changed, so an older order can never put itself back over a newer one. If the order should protect the website, the customer adds its token on the SSL Certificates page. |
 | Replaced earlier / Ended | Nothing to move. |

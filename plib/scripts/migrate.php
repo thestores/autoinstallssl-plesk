@@ -28,7 +28,7 @@ if (!Modules_Sslautomation_Migration::available()) {
 }
 if ($what === 'list') {
     foreach (Modules_Sslautomation_Migration::rows() as $row) {
-        echo implode("\t", [$row['id'], $row['order'], $row['domain'], $row['plan'], $row['owner']]), "\n";
+        echo implode("\t", [$row['id'], $row['order'], $row['domain'], $row['plan'] . ($row['plan'] === 'ready' && $row['note'] !== '' ? ' (token read from the order)' : ''), $row['owner']]), "\n";
     }
     exit(0);
 }
