@@ -73,7 +73,7 @@ final class Modules_Sslautomation_Job
         $store  = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
         $panel  = new Modules_Sslautomation_Panel(new Modules_Sslautomation_Guard($client, false), (string)$client->getProperty('email'));
         $log    = new \SslPlugin\Support\ActivityLog($store->directory());
-        $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...));
+        $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Sslautomation_Core::broker((int)$client->getId()));
         $label  = $config->brandName() !== '' ? $config->brandName() : 'SSL plugin';
         $keys   = $panel->keys($label);
         $sites  = $panel->domains();
@@ -81,7 +81,7 @@ final class Modules_Sslautomation_Job
             $store,
             $api,
             new Enroller($api, $store, $keys),
-            new Prover($api, $store, $sites, $panel->proofFiles(), $panel->proofZones(), WebLook::fetch(...), $config),
+            new Prover($api, $store, $sites, $panel->proofFiles(), $panel->proofZones(), WebLook::fetch(...), $config, Prover::systemLookup()),
             new Installer($api, $store, $panel->keys(), $sites, $panel->sites()),
             $keys,
             new Reissuer($api, $store, $keys),

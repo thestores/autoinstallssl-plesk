@@ -51,7 +51,7 @@ class IndexController extends pm_Controller_Action
             $log     = new \SslPlugin\Support\ActivityLog($store->directory());
             $app     = new App(
                 $store,
-                new Client(new CurlTransport(), $config->environment(), $log->gateway(...)),
+                new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Sslautomation_Core::broker((int)$client->getId())),
                 $config,
                 $guard,
                 $view,

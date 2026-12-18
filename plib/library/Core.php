@@ -91,6 +91,32 @@ final class Modules_Sslautomation_Core
         }
     }
 
+    /** The hosting provider's reseller API credentials: a file only Plesk itself reads, never a customer. */
+    public static function credentialsFile(): string
+    {
+        return rtrim(pm_Context::getVarDir(), '/\\') . '/credentials.json';
+    }
+
+    /**
+     * Carries the calls for a TheSSLStore token: such a token no longer works alone, so the call is made with
+     * the hosting provider's API credentials after the token was checked against its order. Plesk runs the
+     * extension as its own user for every customer, so this happens in the same process; the customer's key
+     * only counts wrong tokens.
+     */
+    public static function broker(int $clientId): \SslPlugin\Gateway\Broker
+    {
+        self::boot();
+        $dir = rtrim(pm_Context::getVarDir(), '/\\') . '/relay';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0700, true);
+        }
+
+        return new \SslPlugin\Gateway\RelayBroker(
+            new \SslPlugin\Gateway\Relay(new \SslPlugin\Gateway\CurlTransport(), self::config()->environment(), \SslPlugin\Gateway\Credentials::load(self::credentialsFile()), $dir),
+            self::ownerKey($clientId)
+        );
+    }
+
     public static function sessionSecret(): string
     {
         $session = (string)($_COOKIE[session_name()] ?? ($_COOKIE['PLESKSESSID'] ?? ''));
