@@ -218,6 +218,8 @@ none saved here yet; a pair you saved in this extension is never replaced. Other
 2. puts the token on the list of the customer who owns the domain now;
 3. keeps the certificate that is installed (its private key is found in Plesk's storage), nothing is reissued;
 4. switches the order off in the earlier extension, so its tasks leave it alone.
+   The copy of the order's private key that the earlier extension keeps in its own table is removed: the key
+   stays in Plesk's storage with its certificate.
 
 The storage entry the earlier extension made for the order (`<domain>-<order>`) is removed from Plesk once a
 later certificate of the order has replaced it, as the earlier extension did. Entries with other names are

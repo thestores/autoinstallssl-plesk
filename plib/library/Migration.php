@@ -254,6 +254,7 @@ final class Modules_Sslautomation_Migration
             ['is_active' => 0, 'status' => 2, 'reissue_error_message' => self::MARK . ' on ' . gmdate('Y-m-d')],
             $db->quoteInto('id = ?', $rowId)
         );
+        self::dropOldKey(self::plainName($row['domain']), $row['order']);
         $log->note('info', 'Order ' . $row['order'] . ' (' . $row['domain'] . ') was moved here from the earlier extension');
         Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
         Modules_Sslautomation_Log::add('run', 'Moved from 3.x: ' . $row['domain'] . ', order ' . $row['order'] . ', to ' . self::clientName($client));
@@ -359,6 +360,24 @@ final class Modules_Sslautomation_Migration
             });
         } catch (Throwable $e) {
             // the order is moved all the same; the old entry just stays in Plesk
+        }
+    }
+
+    /**
+     * 3.x keeps a copy of every order's private key in a table of its own (ssl_auto, name <domain>-<order>). Once the
+     * order is moved the key lives in Plesk's storage with its certificate, and 3.x no longer touches the order, so
+     * the copy is removed. Only that one entry; a server without the table is fine.
+     */
+    private static function dropOldKey(string $domain, string $order): void
+    {
+        if ($domain === '' || self::orderNumber($order) === '') {
+            return;
+        }
+        try {
+            $db = pm_Bootstrap::getDbAdapter();
+            $db->delete('ssl_auto', $db->quoteInto('name = ?', $domain . '-' . self::orderNumber($order)));
+        } catch (Throwable $e) {
+            // no such table (3.x older than its key table, or removed): nothing to clean
         }
     }
 

@@ -1,3 +1,14 @@
+0.29.1 (2026-12-19)
+Development version: not for production servers, not public.
+
+- Move from 3.x: the copy of the order's private key that the earlier extension keeps in a table of its own is
+  removed when the order is moved. The key itself stays in Plesk's storage with its certificate, and the earlier
+  extension no longer touches a moved order, so the copy had no use and was left behind for good.
+- Only the entry of that order (<domain>-<order number>) is removed, and only after the move has succeeded; an
+  order that is not moved keeps everything. Orders moved by an earlier version keep their copy.
+- Checked on the Linux test server: the entry of the moved order was removed, entries with other names in the
+  same table stayed, the website kept its certificate.
+
 0.29.0 (2026-12-19)
 Development version: not for production servers, not public.
 
