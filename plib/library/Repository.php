@@ -16,6 +16,23 @@ final class Modules_Sslautomation_Repository
     {
     }
 
+    /** @var array<int,true>|null the IDs of the owner's domains, asked once */
+    private ?array $ownIds = null;
+
+    /**
+     * Second lock: everything here that changes something takes a pm_Domain, and the pages only ever get one
+     * from the guard. Should a domain reach this class another way, it is still refused unless it is the owner's.
+     *
+     * @throws pm_Exception
+     */
+    private function own(pm_Domain $domain): void
+    {
+        $this->ownIds ??= array_fill_keys(array_keys($this->guard->domains()), true);
+        if (!isset($this->ownIds[(int)$domain->getId()])) {
+            throw new pm_Exception('This domain is not available.');
+        }
+    }
+
     /**
      * Entries in the storage of the owner's domains (of one domain when $domainId is given).
      *
@@ -104,6 +121,7 @@ final class Modules_Sslautomation_Repository
     /** False when Plesk keeps the entry (a website still uses it) or it is already gone. */
     public function remove(pm_Domain $domain, string $name): bool
     {
+        $this->own($domain);
         try {
             pm_ApiCli::call('certificate', ['--remove', $name, '-domain', $domain->getName()]);
         } catch (pm_Exception $e) {
@@ -119,6 +137,7 @@ final class Modules_Sslautomation_Repository
      */
     public function bind(pm_Domain $domain, array $entry): void
     {
+        $this->own($domain);
         if ($entry['certificate'] === '') {
             throw new Modules_Sslautomation_PleskException('This entry has no certificate yet, so the website cannot use it.');
         }
@@ -186,6 +205,7 @@ final class Modules_Sslautomation_Repository
     /** Makes the mail service (IMAP, POP3, SMTP) or the webmail of a domain use the entry. */
     public function bindMail(pm_Domain $domain, array $entry, bool $webmail = false): void
     {
+        $this->own($domain);
         if ($entry['certificate'] === '') {
             throw new Modules_Sslautomation_PleskException('This entry has no certificate yet.');
         }
@@ -198,6 +218,7 @@ final class Modules_Sslautomation_Repository
 
     private function utility(string $command, pm_Domain $domain, string $name, string $key, string $csr, string $certificate, string $chain): void
     {
+        $this->own($domain);
         $folder = rtrim(pm_Context::getVarDir(), '/') . '/tmp';
         if (!is_dir($folder) && !@mkdir($folder, 0700, true) && !is_dir($folder)) {
             throw new Modules_Sslautomation_PleskException('The extension cannot write to its own folder.');

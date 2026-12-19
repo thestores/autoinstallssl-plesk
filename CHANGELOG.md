@@ -3,6 +3,11 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.29.3 – 2026-12-19
+- Security hardening: the certificate storage checks once more, on its own, that a website belongs to the
+  signed-in customer before it adds, changes, removes or assigns anything. No way to reach it for another
+  customer's website was found; this is a second lock behind the first.
+
 ## 0.29.2 – 2026-12-19
 - Fix: an extra name that is proven with a DNS record (its test file cannot be seen from outside, or a webmail
   name) no longer waits for a file when the order comes back with a file for it; the DNS record is asked for
