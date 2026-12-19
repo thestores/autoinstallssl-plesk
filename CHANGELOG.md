@@ -3,6 +3,10 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.31.1 – 2026-12-19
+- Fix: after a removed customer or website is restored from a backup, the orders find their private keys again
+  (Plesk gives the restored storage entries new numbers).
+
 ## 0.31.0 – 2026-12-19
 - Plesk backups now carry the extension's data: the customer's certificate list (with a customer's or a
   subscription's backup) and the hosting provider's settings and API credentials (with a server backup). A

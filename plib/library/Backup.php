@@ -61,7 +61,7 @@ final class Modules_Sslautomation_Backup
         $mail = $data->toArray()['alert_mail'] ?? null;
 
         return (string)json_encode(['format' => self::FORMAT, 'server_id' => $data->serverId, 'whole' => $names === null,
-            'certificates' => $rows] + (is_array($mail) && $names === null ? ['alert_mail' => $mail] : []), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            'certificates' => $rows, 'keys' => self::keyNames($rows)] + (is_array($mail) && $names === null ? ['alert_mail' => $mail] : []), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -154,12 +154,13 @@ final class Modules_Sslautomation_Backup
         if ($records === []) {
             return $result;
         }
+        $moved  = self::movedKeys((int)$client->getId(), is_array($pack['keys'] ?? null) ? $pack['keys'] : []);
         $from   = is_string($pack['server_id'] ?? null) ? $pack['server_id'] : '';
         $folder = Modules_Sslautomation_Core::ownerFolder((int)$client->getId());
         $store  = new AccountStore($folder, ServerId::current());
         $fresh  = $store->read()->all() === [];
 
-        $store->update(static function (StoreData $data) use ($records, $pack, $fresh, &$result): void {
+        $store->update(static function (StoreData $data) use ($records, $pack, $fresh, $moved, &$result): void {
             foreach ($records as $record) {
                 if ($data->get($record->id) !== null || $data->findByFingerprint($record->tokenFingerprint()) !== null) {
                     $result['kept']++;
@@ -167,6 +168,7 @@ final class Modules_Sslautomation_Backup
                 }
                 // nothing that was running when the backup was made is running now
                 $record->operation = null;
+                self::renumber($record, $moved);
                 if (!$fresh && $record->stage === 'issued') {
                     $record->unseenSince = time();
                 }
@@ -214,6 +216,76 @@ final class Modules_Sslautomation_Backup
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
+        }
+    }
+
+    /**
+     * The orders name their private keys by the number Plesk's certificate storage gave them. A restored website
+     * gets its storage entries back under new numbers, so the backup also says what each entry is called (the
+     * extension gives every entry a name of its own, with date, time and a random end).
+     *
+     * @param array<int,array<string,mixed>> $rows
+     * @return array<string,string> storage number => entry name
+     */
+    private static function keyNames(array $rows): array
+    {
+        $ids = [];
+        foreach ($rows as $row) {
+            foreach (array_merge([$row['key_id'] ?? '', $row['installed']['key_id'] ?? ''], (array)($row['own_key_ids'] ?? [])) as $id) {
+                if (is_scalar($id) && ctype_digit((string)$id)) {
+                    $ids[(int)$id] = true;
+                }
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+        $names = [];
+        foreach (pm_Bootstrap::getDbAdapter()->fetchAll('SELECT id, name FROM certificates WHERE id IN (' . implode(',', array_keys($ids)) . ')') as $row) {
+            $names[(string)(int)$row['id']] = (string)$row['name'];
+        }
+
+        return $names;
+    }
+
+    /**
+     * @param array<mixed,mixed> $names what keyNames() wrote into the backup
+     * @return array<string,string> old storage number => the number the same entry has now, where it changed
+     */
+    private static function movedKeys(int $clientId, array $names): array
+    {
+        if ($names === []) {
+            return [];
+        }
+        $now = [];
+        $rows = pm_Bootstrap::getDbAdapter()->fetchAll(
+            'SELECT c.id, c.name FROM certificates c JOIN Repository r ON r.component_id = c.id JOIN domains d ON d.cert_rep_id = r.rep_id WHERE d.cl_id = ' . $clientId
+        );
+        foreach ($rows as $row) {
+            // a name that is there twice says nothing
+            $now[(string)$row['name']] = isset($now[(string)$row['name']]) ? 0 : (int)$row['id'];
+        }
+        $moved = [];
+        foreach ($names as $old => $name) {
+            $new = is_string($name) ? ($now[$name] ?? 0) : 0;
+            if ($new > 0 && ctype_digit((string)$old) && (string)$new !== (string)$old) {
+                $moved[(string)$old] = (string)$new;
+            }
+        }
+
+        return $moved;
+    }
+
+    /** @param array<string,string> $moved */
+    private static function renumber(Record $record, array $moved): void
+    {
+        if ($moved === []) {
+            return;
+        }
+        $record->keyId     = $moved[$record->keyId] ?? $record->keyId;
+        $record->ownKeyIds = array_values(array_unique(array_map(static fn (string $id): string => $moved[$id] ?? $id, $record->ownKeyIds)));
+        if (is_array($record->installed) && isset($record->installed['key_id'])) {
+            $record->installed['key_id'] = $moved[(string)$record->installed['key_id']] ?? $record->installed['key_id'];
         }
     }
 

@@ -1,3 +1,18 @@
+0.31.1 (2026-12-19)
+Development version: not for production servers, not public.
+
+- Fix for the backups of 0.31.0 (which was never signed or offered as an update): a customer removed and then
+  restored from a backup got the certificate list back, but every order still named its private key by the
+  number Plesk's certificate storage had given it before. Plesk restores the storage entries under new
+  numbers, so downloads, a replacement and the installation of a waiting order would not have found the key.
+  The backup now also says what each storage entry is called (every entry of this extension has a name of
+  its own), and a restore puts the new numbers into the orders it brings back.
+- Tried on the Linux test server: test customer removed and restored from a full backup with 0.31.0. The list
+  came back complete (9 orders) under the customer's new Plesk number, the website kept serving its
+  certificate, the pages opened; the storage numbers had changed from 10..54 to 55..63, which is how the
+  fault was found. The fix itself was checked by reading only (old numbers translate to the new ones, an
+  entry that is gone is left alone); a second remove-and-restore with this version was not done.
+
 0.31.0 (2026-12-19)
 Development version: not for production servers, not public.
 
