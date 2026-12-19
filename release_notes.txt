@@ -1,3 +1,17 @@
+0.29.2 (2026-12-19)
+Development version: not for production servers, not public.
+
+- Fix: an extra name the order form decided to prove with a DNS record (its test file could not be seen from
+  outside, or it is a webmail name) was sent that way, but a multi-name order could show it as "DNS record" at
+  first and as "file" a minute later. No record was added, no file can be served for such a name, and it waited
+  until someone chose "Use another way to prove this name" by hand.
+- The extension now remembers which names were asked to be proven with a DNS record. The first time it sees
+  such a name with a file instead, it asks for the DNS record again and adds it. This happens once per name and
+  never after the customer chose a way for that name on the page. Also for names added by a replacement.
+- Shared code (core) moved to 98e4d29 for this fix only.
+- Checked on the Windows test server with a multi-name test order: the extra name was changed back about a
+  minute after the order and its record added to the zone.
+
 0.29.1 (2026-12-19)
 Development version: not for production servers, not public.
 
