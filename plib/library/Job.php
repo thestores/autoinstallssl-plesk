@@ -149,6 +149,12 @@ final class Modules_Sslautomation_Job
         // in the list of the customer who added the token, shown as no longer installed. The certificate itself
         // stays on the website (Plesk moves it with the domain); to manage it the new owner adds a token.
         $look   = self::lookDue($var);
+        try {
+            // certificate lists that a restore from a Plesk backup put aside
+            Modules_Sslautomation_Backup::takeQueued();
+        } catch (\Throwable $e) {
+            // the next run tries again
+        }
         $owners = self::owners();
         $index  = [];
         $result = ['started' => true, 'owners' => count($owners)] + $result;

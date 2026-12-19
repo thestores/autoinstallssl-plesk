@@ -3,6 +3,11 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.31.0 – 2026-12-19
+- Plesk backups now carry the extension's data: the customer's certificate list (with a customer's or a
+  subscription's backup) and the hosting provider's settings and API credentials (with a server backup). A
+  restore never overwrites what is there.
+
 ## 0.30.0 – 2026-12-19
 - OV / EV orders: the certificate page says whether the certificate authority still checks the organisation or
   has confirmed it (DigiCert brands; other brands keep the general note).

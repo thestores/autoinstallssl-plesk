@@ -1,3 +1,26 @@
+0.31.0 (2026-12-19)
+Development version: not for production servers, not public.
+
+- Plesk backups carry the extension's data (backup hooks for customer, website and server). A customer's or
+  reseller's backup holds the customer's whole certificate list; a subscription's or website's backup holds
+  the owner's orders that cover names of that website; a server backup also holds the hosting provider's
+  settings and API credentials. All of it travels as text inside the backup's own description, so a backup
+  of the configuration alone has it too. Private keys are not part of it: they are in Plesk's certificate
+  storage, which Plesk backs up with the website.
+- A restore never overwrites: an order the list already has (same entry or same token) stays as it is, so an
+  old backup cannot wind an order back; settings and credentials come back only where the server has none.
+  A list that comes to a customer without one keeps the mark of the server it was written on: on another
+  server everything automatic waits until the customer confirms that this server looks after the
+  certificates now. Orders added to an existing list are looked at again first.
+- Plesk runs backup and restore as root, the lists belong to Plesk's own user: a backup only reads, a
+  restore puts what it got aside and the regular run (or the customer's next page) brings it in. One line per
+  restore in the job log.
+- Walked on the Linux test server with real Plesk backups: customer backup and server backup hold the data;
+  restore over an existing list changes nothing; restore after the list was taken away brings every order
+  back unchanged; a list from another server waits for the customer. Not tried: a customer removed and
+  restored (Plesk's certificate entries get new numbers then), a whole-server restore, Plesk Migrator, and
+  Windows (Plesk's backup command did not start in the remote session there, before any extension is asked).
+
 0.30.0 (2026-12-19)
 Development version: not for production servers, not public.
 

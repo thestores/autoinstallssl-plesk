@@ -46,6 +46,12 @@ class IndexController extends pm_Controller_Action
                 return;
             }
             $request = $this->getRequest();
+            try {
+                // a certificate list that a restore from a Plesk backup put aside for this customer
+                Modules_Sslautomation_Backup::takeQueued((int)$client->getId());
+            } catch (\Throwable $e) {
+                // the regular run brings it in
+            }
             $store   = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
             // every call to the certificate service is noted with its trace ID, for the administrator's log page
             $log     = new \SslPlugin\Support\ActivityLog($store->directory());

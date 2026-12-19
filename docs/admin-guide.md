@@ -251,8 +251,11 @@ Once nothing is left to move, remove AutoInstall SSL in Extensions. Its certific
 
 ## Known limits
 
-- Extension data is not yet part of Plesk backups and migrations. After moving a server, customers add
-  their tokens again; the installed certificates travel with the websites.
+- Plesk backups carry the extension's data: a customer's backup the customer's certificate list, a
+  subscription's backup the orders of its websites, a server backup also your settings and API credentials.
+  A restore never replaces what is already there. A list restored on another server waits until the customer
+  confirms that this server looks after the certificates now. Restoring a removed customer and a whole
+  server has not been tried yet.
 - When Plesk is a hidden primary and other name servers answer for a domain, the DNS record is shown to the
   customer instead of placed.
 - A reseller has no overview of their customers' certificates.

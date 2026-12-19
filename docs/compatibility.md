@@ -62,7 +62,7 @@ test (sandbox) certificates; no production server has run it yet.
 
 ## Not there yet
 
-- Extension data in Plesk backups and migrations.
+- Extension data moved with Plesk Migrator (backups carry it since 0.31.0; a migration was not tried).
 - Update from inside Plesk with a signed package.
 - Migration from AutoInstall SSL 3.x.
 - A reseller's overview of their customers.
