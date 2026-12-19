@@ -3,6 +3,10 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.30.0 – 2026-12-19
+- OV / EV orders: the certificate page says whether the certificate authority still checks the organisation or
+  has confirmed it (DigiCert brands; other brands keep the general note).
+
 ## 0.29.3 – 2026-12-19
 - Security hardening: the certificate storage checks once more, on its own, that a website belongs to the
   signed-in customer before it adds, changes, removes or assigns anything. No way to reach it for another

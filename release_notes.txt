@@ -1,3 +1,19 @@
+0.30.0 (2026-12-19)
+Development version: not for production servers, not public.
+
+- OV / EV orders: the certificate page now says how far the certificate authority is with checking the
+  organisation. While the check runs it shows "The organisation is being checked", as before; once the authority
+  has finished it shows "The organisation is confirmed" and that only the domain names are left. Known for
+  orders whose seller keeps the organisation as a record of its own (DigiCert brands); for the others the page
+  keeps the general note.
+- How: the order answer names the organisation; the server-side part that holds the hosting provider's API
+  credentials reads its state and passes on two words only (OV or EV, and the state), nothing else of the
+  organisation. Read at most once in ten minutes per organisation, only while the order waits. Core 3d23912.
+- Walked on the Linux and the Windows test server with OV test orders (state read and shown; "confirmed" shown
+  with a prepared answer, as the test authority does not finish an organisation check by itself) and an EV test
+  order of a brand without the state (general note stays).
+- walk-enroll.sh: ORG=1 fills in the organisation of an OV / EV order (a made-up test company).
+
 0.29.3 (2026-12-19)
 Development version: not for production servers, not public.
 
