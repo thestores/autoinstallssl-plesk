@@ -1,3 +1,18 @@
+0.29.3 (2026-12-19)
+Development version: not for production servers, not public.
+
+- Security hardening: the part that keeps keys and certificates in Plesk's storage (add, update, remove, put on
+  a website, put on mail) now checks by itself that the website belongs to the customer it works for. Until now
+  it relied on the pages never handing it another customer's website. The pages never do, and no way to make
+  them was found; the extra check is a second lock in case a later change gets that wrong.
+- New test tools (not part of the package): dev-stranger.php runs every page, every button and every service
+  below the pages as one Plesk user against another user's domains and certificates, with a correct form token
+  for each action; walk-stranger.sh does the same through real sessions and also tries the administrator's and
+  the reseller's pages and the addresses without signing in.
+- Result on the Linux and the Windows test server, for customer against customer, reseller against another
+  customer, a reseller's customer against others, reseller against own customer and the other way round:
+  nothing shown, nothing changed, no call made to the certificate service.
+
 0.29.2 (2026-12-19)
 Development version: not for production servers, not public.
 
