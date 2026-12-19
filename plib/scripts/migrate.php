@@ -26,6 +26,9 @@ if (!Modules_Sslautomation_Migration::available()) {
     echo "The earlier extension has left nothing on this server.\n";
     exit(0);
 }
+foreach (Modules_Sslautomation_Migration::takeCredentials(Modules_Sslautomation_Core::credentialsFile()) as $mode) {
+    echo 'Reseller API credentials taken over from the earlier extension (', $mode === 'sandbox' ? 'test' : 'live', ").\n";
+}
 if ($what === 'list') {
     foreach (Modules_Sslautomation_Migration::rows() as $row) {
         echo implode("\t", [$row['id'], $row['order'], $row['domain'], $row['plan'] . ($row['plan'] === 'ready' && $row['note'] !== '' ? ' (token read from the order)' : ''), $row['owner']]), "\n";

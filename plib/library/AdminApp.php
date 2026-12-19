@@ -178,7 +178,11 @@ final class Modules_Sslautomation_AdminApp
                 $flash = ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'The page was open for too long. Please try again.'];
             }
         }
-        $old = Modules_Sslautomation_Migration::oldEnvironment();
+        $old   = Modules_Sslautomation_Migration::oldEnvironment();
+        $taken = Modules_Sslautomation_Migration::takeCredentials($this->credentialsFile);
+        if ($taken !== [] && $flash === null) {
+            $flash = ['tone' => 'info', 'title' => 'Reseller API credentials taken over', 'text' => 'The Partner Code and API key the earlier extension had saved (' . implode(' and ', array_map(static fn (string $m): string => $m === 'sandbox' ? 'Test' : 'Live', $taken)) . ') are now saved in this extension too. You can see or replace them in Settings.'];
+        }
 
         return $this->view->render('plesk/migrate', [
             'flash'    => $flash,

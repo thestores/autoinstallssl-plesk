@@ -206,8 +206,10 @@ The earlier extension (AutoInstall SSL, 3.x) and this one can be installed side 
 has orders on the server, the overview shows a button **Move from 3.x**. The page lists every order of the
 earlier extension and says what happens to each.
 
-Before you start: save your reseller API credentials in Settings (the tokens of the earlier extension only work
-with them), and have both extensions in the same mode (test or real certificates).
+Before you start: have both extensions in the same mode (test or real certificates). The tokens of the earlier
+extension only work with your reseller API credentials. If the earlier extension (3.7.0 or later) has a Partner
+Code and API key saved, they are taken over when you open the page or run the command, for each mode that has
+none saved here yet; a pair you saved in this extension is never replaced. Otherwise save them in Settings first.
 
 "Move this order" (or "Move all that are ready", 15 at a time):
 

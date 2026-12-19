@@ -1,3 +1,19 @@
+0.29.0 (2026-12-19)
+Development version: not for production servers, not public.
+
+- Move from 3.x: the reseller API credentials are taken over from the earlier extension. AutoInstall SSL 3.7.0
+  and later keep a Partner Code and an API key per mode in their settings; before, the administrator had to
+  enter them a second time in this extension or no order could be moved.
+- They are taken over when the "Move from 3.x" page is opened or migrate.php is run, for each mode (live, test)
+  that has no pair saved here yet. A pair saved in this extension is never replaced. The page and the command
+  say that it happened; the key is never shown or logged. They can be seen (Partner Code, last characters of
+  the key) or replaced in Settings as before.
+- Checked on the Linux test server with AutoInstall SSL 3.7.2 holding a test pair: taken over by the command and
+  by the page, identical to the saved pair, not repeated on the next run, nothing of the key in the logs.
+- Also checked there with released 0.28.0: an order really placed and installed by the earlier extension (3.6.2,
+  main name www.<domain>) was moved, then replaced; the new certificate kept both names and the earlier
+  extension's storage entry was removed. Not checked: an order placed by 3.7.x with credentials, Windows.
+
 0.28.0 (2026-12-18)
 Development version: not for production servers, not public.
 

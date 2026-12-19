@@ -3,6 +3,10 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.29.0 – 2026-12-19
+- Move from 3.x: the reseller Partner Code and API key saved in the earlier extension (3.7.0 or later) are taken
+  over, so the administrator does not enter them a second time.
+
 ## 0.28.0 – 2026-12-18
 - Move from 3.x: orders the earlier extension keeps without a token are moved too. The token is read from the
   order by its number with the reseller API credentials; the customer is not asked.

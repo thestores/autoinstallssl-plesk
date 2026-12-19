@@ -63,16 +63,64 @@ final class Modules_Sslautomation_Migration
     /** The environment 3.x works in, as this extension names it; '' when it cannot be read */
     public static function oldEnvironment(): string
     {
+        $mode = self::oldSetting('autoInstallSSLApiMode');
+
+        return $mode === null ? '' : (strtoupper($mode) === 'TEST' ? Environment::SANDBOX : Environment::PRODUCTION);
+    }
+
+    /**
+     * Takes the reseller API credentials over from 3.7.x, which keeps a Partner Code and an API key per mode in its
+     * settings. Only for a mode that has no pair here yet: a pair saved in this extension is never replaced.
+     * The key is never shown or logged.
+     *
+     * @return list<string> the environments a pair was taken over for
+     */
+    public static function takeCredentials(string $file): array
+    {
+        $now   = Credentials::load($file);
+        $next  = $now;
+        $taken = [];
+        foreach (['LIVE' => Environment::PRODUCTION, 'TEST' => Environment::SANDBOX] as $old => $mode) {
+            if ($now->pair($mode) !== null) {
+                continue;
+            }
+            $code = trim((string)self::oldSetting('aisPartnerCode_' . $old));
+            $key  = (string)self::oldSetting('aisAuthToken_' . $old);
+            if (str_starts_with($key, 'enc:')) {
+                try {
+                    $key = class_exists('pm_Crypt') ? (string)pm_Crypt::decrypt(substr($key, 4)) : '';
+                } catch (Throwable $e) {
+                    $key = '';
+                }
+            }
+            $key = trim($key);
+            if ($code === '' || !Credentials::valid($code, $key)) {
+                continue;
+            }
+            $next    = $next->with($mode, ['code' => $code, 'key' => $key]);
+            $taken[] = $mode;
+        }
+        if ($taken === [] || !$next->save($file)) {
+            return [];
+        }
+        Modules_Sslautomation_Log::add('run', 'Reseller API credentials taken over from 3.x: ' . implode(', ', array_map(static fn (string $m): string => $m === Environment::SANDBOX ? 'test' : 'live', $taken)));
+
+        return $taken;
+    }
+
+    /** One setting of 3.x, read from Plesk's own table; null when it has none */
+    private static function oldSetting(string $name): ?string
+    {
         try {
-            $mode = pm_Bootstrap::getDbAdapter()->fetchOne(
+            $value = pm_Bootstrap::getDbAdapter()->fetchOne(
                 'SELECT ms.value FROM ModuleSettings ms JOIN Modules m ON m.id = ms.module_id WHERE m.name = ? AND ms.name = ?',
-                [self::OLD, 'autoInstallSSLApiMode']
+                [self::OLD, $name]
             );
         } catch (Throwable $e) {
-            return '';
+            return null;
         }
 
-        return $mode === false || $mode === null ? '' : (strtoupper((string)$mode) === 'TEST' ? Environment::SANDBOX : Environment::PRODUCTION);
+        return $value === false || $value === null ? null : (string)$value;
     }
 
     /**
