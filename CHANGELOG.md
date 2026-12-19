@@ -3,6 +3,11 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.29.2 – 2026-12-19
+- Fix: an extra name that is proven with a DNS record (its test file cannot be seen from outside, or a webmail
+  name) no longer waits for a file when the order comes back with a file for it; the DNS record is asked for
+  again and added.
+
 ## 0.29.1 – 2026-12-19
 - Move from 3.x: the copy of the private key the earlier extension keeps in its own table is removed when the
   order is moved.
