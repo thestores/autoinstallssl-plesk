@@ -1,3 +1,22 @@
+0.32.0 (2026-12-20)
+Development version: not for production servers, not public.
+
+- Alert e-mails are designed (HTML) on Plesk for Linux: a small card with your brand name or logo, the same
+  sentences as before, and the plain text beside it for mail programs that show no HTML. Your renewal and
+  support addresses become links. The message in the administrator's notification list is unchanged.
+- Plesk for Windows keeps plain-text alert mails: Plesk's own mail tool there cannot send the HTML and the
+  plain text as two forms of one message (it puts them side by side, so a mail program would show the text
+  twice or the HTML as an attached file).
+- Shared core moved to its main line (0.42.1-dev): prices from the certificate seller's answers are left out
+  of every log, a replaced certificate no longer shows an "Installed on" line, and smaller fixes made for the
+  cPanel and DirectAdmin plugins. The parts for ACME subscriptions in the core are not used by this extension.
+- Tried: the core's tests on the Plesk test server (320 pass; the one on updates needs tools that server does
+  not have, as before). Linux: a test alert arrived in a local mailbox with both parts; the pages, the
+  overview, the check with another customer's session (24 checks) and the background run work. Windows: build
+  installed and self-check passed; the mail tool's behaviour with an HTML text was looked at with test mails.
+  Not tried: a designed mail with a logo picture on Plesk (no logo is set on the test server; the core's own
+  tests cover it), and how the mail looks in real mail programs.
+
 0.31.1 (2026-12-19)
 Development version: not for production servers, not public.
 
