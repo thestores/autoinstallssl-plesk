@@ -1,3 +1,12 @@
+4.0.2 (2026-12-20)
+Development version: not for production servers, not public.
+
+- Lowest Plesk is now Obsidian 18.0.53 (was 18.0.60). It is the lowest release the code can run on: 18.0.53
+  is the first one whose own PHP is 8.2, older ones run PHP 8.0 and the code needs 8.1. No code change.
+- Checked: the installed code passes the syntax check on PHP 8.2 (159 files) and the shared code's 340
+  tests pass on PHP 8.2.
+- Not tried: a real Plesk 18.0.53 - 18.0.81. The test servers run 18.0.82 and 18.0.83.
+
 4.0.1 (2026-12-20)
 Development version: not for production servers, not public.
 
