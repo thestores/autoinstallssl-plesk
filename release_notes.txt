@@ -1,3 +1,23 @@
+0.33.0 (2026-12-20)
+Development version: not for production servers, not public.
+
+- Languages: the customer pages follow the language the signed-in user has chosen in Plesk, and mails to a
+  customer are written in that customer's language. French is the first translation (the same file the cPanel
+  plugin uses, plus the texts only this extension has: the menu button, the HTTPS card, messages about Plesk's
+  certificate storage, files and DNS records). Any other language shows English. The administrator's and the
+  reseller's overview pages, the settings and the logs stay in English.
+- A check that runs with every build compares the extension's own texts with the French file: a new customer
+  text without a translation stops the build.
+- Tried on Linux: the list, the add form, two certificate pages (one waiting OV order), the activity page and
+  the HTTPS card in French, with dates and month names; the page title in French; the background run with a
+  French customer beside English ones. Windows: build installed and self-check passed, a mail with French
+  letters in subject and text arrived intact through Plesk's mail tool.
+- Not seen: a page in a real French Plesk session. Plesk on both test servers refuses to switch a user to
+  French ("unavailable or not installed", although the language is listed as enabled), so the pages were read
+  with the language set by hand in the installed copy, and the background run with the language written into
+  the test customer's record. A note an order got before this version stays in the language it was written in.
+- Includes everything of 0.32.0, which was not signed.
+
 0.32.0 (2026-12-20)
 Development version: not for production servers, not public.
 
