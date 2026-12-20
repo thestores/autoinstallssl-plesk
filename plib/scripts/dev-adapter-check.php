@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 /**
  * Development only: exercises the Plesk adapter for one customer against the real panel.
- *   plesk bin extension --exec sslautomation dev-adapter-check.php <customer login> <domain> [<other customer's domain>]
+ *   plesk bin extension --exec autoinstallssl dev-adapter-check.php <customer login> <domain> [<other customer's domain>]
  * Creates a key, installs a self-signed certificate for it, reads it back, puts the previous state back and
  * cleans up. Never run it on a server with real websites.
  */
-pm_Context::init('sslautomation');
-Modules_Sslautomation_Core::boot();
+pm_Context::init('autoinstallssl');
+Modules_Autoinstallssl_Core::boot();
 
 [$login, $name, $foreign] = [$argv[1] ?? '', strtolower($argv[2] ?? ''), strtolower($argv[3] ?? '')];
 $client = pm_Client::getByLogin($login);
-$guard  = new Modules_Sslautomation_Guard($client);
-$panel  = new Modules_Sslautomation_Panel($guard, (string)$client->getProperty('email'));
+$guard  = new Modules_Autoinstallssl_Guard($client);
+$panel  = new Modules_Autoinstallssl_Panel($guard, (string)$client->getProperty('email'));
 $fail   = 0;
 $say    = static function (string $what, bool $ok, string $more = '') use (&$fail): void {
     $fail += $ok ? 0 : 1;
@@ -36,10 +36,10 @@ $before = $sites->current($name);
 $key = $keys->newKey('ecdsa-prime256v1', $name);
 $say('keys: new key stored in Plesk', $keys->keyExists($key['id']), 'entry ' . $key['id']);
 $pem = $keys->keyText($key['id']);
-$say('keys: key text reads back as a private key', Modules_Sslautomation_Keys::publicPart($pem) !== '');
+$say('keys: key text reads back as a private key', Modules_Autoinstallssl_Keys::publicPart($pem) !== '');
 $say('sites: a stored key alone changes nothing on the website', ($sites->current($name)['fingerprint'] ?? '') === ($before['fingerprint'] ?? ''));
 
-$conf = Modules_Sslautomation_Core::dir() . '/src/Panel/csr.cnf';
+$conf = Modules_Autoinstallssl_Core::dir() . '/src/Panel/csr.cnf';
 $priv = openssl_pkey_get_private($pem);
 $csr  = openssl_csr_new(['commonName' => $name], $priv, ['config' => $conf, 'digest_alg' => 'sha256']);
 $x509 = openssl_csr_sign($csr, null, $priv, 5, ['config' => $conf, 'digest_alg' => 'sha256'], random_int(1000, 999999));

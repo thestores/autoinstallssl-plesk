@@ -8,7 +8,7 @@ declare(strict_types=1);
  * no room for files). They come back only where the server has none: settings and credentials saved here are
  * never replaced by older ones from a backup.
  */
-class Modules_Sslautomation_Backup_Server extends pm_Hook_Backup_Server
+class Modules_Autoinstallssl_Backup_Server extends pm_Hook_Backup_Server
 {
     private const FILES = ['config.json', 'credentials.json'];
     private const MAX   = 1048576;

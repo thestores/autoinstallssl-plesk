@@ -13,12 +13,12 @@ S() { ssh -i "$KEY" -o BatchMode=yes -o LogLevel=ERROR "$HOST" "$@"; }
 bash tools/build.sh
 python - <<'PY'
 import os, zipfile
-z = zipfile.ZipFile('dist/sslautomation_win.zip', 'w', zipfile.ZIP_DEFLATED)
+z = zipfile.ZipFile('dist/autoinstallssl_win.zip', 'w', zipfile.ZIP_DEFLATED)
 for root, _, files in os.walk('dist/build'):
     for name in files:
         path = os.path.join(root, name)
         z.write(path, os.path.relpath(path, 'dist/build').replace(os.sep, '/'))
 z.close()
 PY
-scp -q -i "$KEY" -o BatchMode=yes -o LogLevel=ERROR dist/sslautomation_win.zip "$HOST:C:/plesk-setup/sslautomation_win.zip"
-S "cmd /c '\"$PLESK\" bin extension --install C:\\plesk-setup\\sslautomation_win.zip' | Select-Object -Last 1; cmd /c '\"$PLESK\" bin extension --exec sslautomation check.php'"
+scp -q -i "$KEY" -o BatchMode=yes -o LogLevel=ERROR dist/autoinstallssl_win.zip "$HOST:C:/plesk-setup/autoinstallssl_win.zip"
+S "cmd /c '\"$PLESK\" bin extension --install C:\\plesk-setup\\autoinstallssl_win.zip' | Select-Object -Last 1; cmd /c '\"$PLESK\" bin extension --exec autoinstallssl check.php'"

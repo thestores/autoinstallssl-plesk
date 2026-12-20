@@ -9,11 +9,11 @@ use SslPlugin\Order\CertBundle;
  * storage entry (or a new entry is made), then the website is pointed at that entry and Plesk is asked what
  * the website uses now.
  */
-final class Modules_Sslautomation_Sites implements \SslPlugin\Panel\Sites
+final class Modules_Autoinstallssl_Sites implements \SslPlugin\Panel\Sites
 {
     public function __construct(
-        private readonly Modules_Sslautomation_Repository $repository,
-        private readonly Modules_Sslautomation_Domains $domains,
+        private readonly Modules_Autoinstallssl_Repository $repository,
+        private readonly Modules_Autoinstallssl_Domains $domains,
         private readonly string $label = 'SSL plugin',
     ) {
     }
@@ -69,8 +69,8 @@ final class Modules_Sslautomation_Sites implements \SslPlugin\Panel\Sites
         }
 
         return [[
-            'title' => Modules_Sslautomation_Text::t('"Keep websites secured" is switched on in Plesk'),
-            'text'  => Modules_Sslautomation_Text::t('It is a feature of Plesk (SSL It!) for {names}. While this certificate is valid it is left alone. Should it run out or be removed, Plesk may put a free certificate from Let\'s Encrypt on the website; this page then shows that and lets you put this one back.', ['names' => implode(', ', array_unique($on))]),
+            'title' => Modules_Autoinstallssl_Text::t('"Keep websites secured" is switched on in Plesk'),
+            'text'  => Modules_Autoinstallssl_Text::t('It is a feature of Plesk (SSL It!) for {names}. While this certificate is valid it is left alone. Should it run out or be removed, Plesk may put a free certificate from Let\'s Encrypt on the website; this page then shows that and lets you put this one back.', ['names' => implode(', ', array_unique($on))]),
         ]];
     }
 
@@ -78,18 +78,18 @@ final class Modules_Sslautomation_Sites implements \SslPlugin\Panel\Sites
     {
         $site = $this->domains->domainFor($domain);
         if ($site === null) {
-            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('This domain is not one of your websites.'));
+            throw new Modules_Autoinstallssl_PleskException(Modules_Autoinstallssl_Text::t('This domain is not one of your websites.'));
         }
-        $public = Modules_Sslautomation_Keys::publicPart($key);
+        $public = Modules_Autoinstallssl_Keys::publicPart($key);
         if ($public === '') {
-            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('The private key of this certificate could not be read.'));
+            throw new Modules_Autoinstallssl_PleskException(Modules_Autoinstallssl_Text::t('The private key of this certificate could not be read.'));
         }
         $print = CertBundle::fingerprintOf($certificate);
 
         // the entry in this website's storage that already holds the key, if there is one
         $entry = null;
         foreach ($this->repository->entries((int)$site->getId()) as $candidate) {
-            if (Modules_Sslautomation_Keys::publicPart($candidate['key']) !== $public) {
+            if (Modules_Autoinstallssl_Keys::publicPart($candidate['key']) !== $public) {
                 continue;
             }
             if ($candidate['certificate'] !== '' && CertBundle::fingerprintOf($candidate['certificate']) === $print) {
@@ -148,7 +148,7 @@ final class Modules_Sslautomation_Sites implements \SslPlugin\Panel\Sites
                     $moved++;
                 }
             } catch (\Throwable $e) {
-                pm_Log::err('sslautomation: mail certificate of ' . $name . ': ' . $e->getMessage());
+                pm_Log::err('autoinstallssl: mail certificate of ' . $name . ': ' . $e->getMessage());
             }
         }
 
@@ -187,7 +187,7 @@ final class Modules_Sslautomation_Sites implements \SslPlugin\Panel\Sites
                 $this->repository->bindMail($site, $entry, true);
             }
         } catch (\Throwable $e) {
-            pm_Log::err('sslautomation: mail certificate of ' . $site->getName() . ': ' . $e->getMessage());
+            pm_Log::err('autoinstallssl: mail certificate of ' . $site->getName() . ': ' . $e->getMessage());
         }
     }
 

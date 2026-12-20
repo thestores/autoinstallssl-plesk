@@ -6,7 +6,7 @@ U="$1"; ID="$2"; D="${3:-}"; WHAT="${4:-redirect}"; TO="${5:-off}"
 J="$(mktemp)"; O="$(mktemp)"; trap 'rm -f "$J" "$O"' EXIT
 L=$(plesk login "$U" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/index/index?page=view&id=$ID"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/index/index?page=view&id=$ID"
 card() { python3 - "$O" <<'PY'
 import re, sys
 page = open(sys.argv[1], encoding='utf-8', errors='replace').read()

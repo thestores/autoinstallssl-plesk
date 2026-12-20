@@ -3,7 +3,7 @@
 #   walk-takeover.sh LOGIN RECORD [install|elsewhere|here|claim]
 # "claim" is the answer after a server move ("this server looks after the certificates now"), given on the list.
 # To get a certificate that was replaced somewhere else:
-#   plesk bin extension --exec sslautomation dev-outside-reissue.php LOGIN RECORD
+#   plesk bin extension --exec autoinstallssl dev-outside-reissue.php LOGIN RECORD
 set -uo pipefail
 U="$1"; ID="$2"; DO="${3:-}"
 J="$(mktemp)"; O="$(mktemp)"; trap 'rm -f "$J" "$O"' EXIT
@@ -15,7 +15,7 @@ plesk_token() { grep -o 'id="forgery_protection_token" content="[^"]*"' "$O" | s
 
 L=$(plesk login "$U" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/index/index"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/index/index"
 
 if [ "$DO" = "claim" ]; then
     curl -sk -b "$J" -c "$J" -o "$O" -w 'list %{http_code} ' "$P"; notice

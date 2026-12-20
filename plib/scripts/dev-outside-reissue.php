@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Development only: replaces a certificate the way another system would, to try "replaced somewhere else".
- *   plesk bin extension --exec sslautomation dev-outside-reissue.php <customer login> <record id> [<file for the key>]
+ *   plesk bin extension --exec autoinstallssl dev-outside-reissue.php <customer login> <record id> [<file for the key>]
  * Asks for a new certificate of the record's order (same names, same validation) for a private key that is
  * made here and thrown away at once, so no key of this server fits the certificate that comes back.
  * With a file name the key is written there instead (readable by its owner only), to try "I uploaded the key":
@@ -21,12 +21,12 @@ use SslPlugin\Panel\LocalCsr;
 use SslPlugin\Store\AccountStore;
 use SslPlugin\Store\ServerId;
 
-pm_Context::init('sslautomation');
-Modules_Sslautomation_Core::boot();
+pm_Context::init('autoinstallssl');
+Modules_Autoinstallssl_Core::boot();
 
 [$login, $id, $keep] = [(string)($argv[1] ?? ''), (string)($argv[2] ?? ''), (string)($argv[3] ?? '')];
 $client = pm_Client::getByLogin($login);
-$record = (new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current()))->read()->get($id);
+$record = (new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), ServerId::current()))->read()->get($id);
 if ($record === null) {
     fwrite(STDERR, "No such certificate in this customer's list.\n");
     exit(1);
@@ -35,7 +35,7 @@ if ($record->environment !== 'sandbox') {
     fwrite(STDERR, "Sandbox orders only.\n");
     exit(1);
 }
-$api    = new Client(new CurlTransport(), Modules_Sslautomation_Core::config()->environment());
+$api    = new Client(new CurlTransport(), Modules_Autoinstallssl_Core::config()->environment());
 $token  = Token::parse($record->token);
 $before = Snapshot::fromGateway($api->details($token));
 $names  = $before->names() !== [] ? $before->names() : $record->names; // the Gateway does not always name them

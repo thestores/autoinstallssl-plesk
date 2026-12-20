@@ -24,11 +24,11 @@ use SslPlugin\Update\Updater as CoreUpdater;
  *
  * Nothing in this class calls Plesk: what it needs from the panel is handed in.
  */
-final class Modules_Sslautomation_Updater
+final class Modules_Autoinstallssl_Updater
 {
     public const SOURCE  = 'https://ggssl.com/cdn/releases/plesk-unified/';
-    public const PRODUCT = 'sslplugin-plesk';
-    public const ID      = 'sslautomation';
+    public const PRODUCT = 'autoinstallssl-plesk';
+    public const ID      = 'autoinstallssl';
     /** What a complete package of this extension holds */
     public const NEEDED  = ['meta.xml', 'plib/library/Core.php', 'plib/library/Updater.php', 'plib/scripts/update.php', 'plib/scripts/post-install.php', 'plib/vendor/core/src/Autoload.php'];
 
@@ -282,7 +282,7 @@ final class Modules_Sslautomation_Updater
      */
     public static function forPlesk(string $source = '', string $extraKey = ''): self
     {
-        Modules_Sslautomation_Core::boot();
+        Modules_Autoinstallssl_Core::boot();
         $var  = rtrim(pm_Context::getVarDir(), '/\\');
         $meta = rtrim(pm_Context::getPlibDir(), '/\\') . '/meta.xml';
         $keys = TrustedKeys::KEYS;
@@ -305,7 +305,7 @@ final class Modules_Sslautomation_Updater
                 CURLOPT_TIMEOUT        => $file !== null ? 300 : 30,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_USERAGENT      => 'sslplugin-plesk-updater',
+                CURLOPT_USERAGENT      => 'autoinstallssl-plesk-updater',
                 CURLOPT_FAILONERROR    => true,
             ] + ($out !== null ? [CURLOPT_FILE => $out] : [CURLOPT_RETURNTRANSFER => true]));
             $body = curl_exec($curl);

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <module>
-    <id>sslautomation</id>
-    <name>SSL Automation</name>
-    <description>Order, validate, install and renew SSL certificates with a certificate token.</description>
+    <id>autoinstallssl</id>
+    <name>AutoInstall SSL</name>
+    <description>AutoInstall SSL orders, validates, installs and renews SSL certificates with a certificate token, without manual steps.</description>
     <category>security</category>
-    <version>0.36.0</version>
+    <version>0.37.0</version>
     <release>1</release>
     <vendor>GoGetSSL</vendor>
-    <url>https://www.gogetssl.com/</url>
+    <url>https://autoinstallssl.com/</url>
     <plesk_min_version>18.0.60</plesk_min_version>
 </module>

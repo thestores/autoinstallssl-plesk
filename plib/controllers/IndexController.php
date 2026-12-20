@@ -24,15 +24,15 @@ class IndexController extends pm_Controller_Action
     public function init()
     {
         parent::init();
-        Modules_Sslautomation_Core::boot();
+        Modules_Autoinstallssl_Core::boot();
         // the customer pages speak the language the signed-in user has chosen in Plesk, where there is a translation
-        Modules_Sslautomation_Text::forSession();
-        $this->view->pageTitle = Modules_Sslautomation_Text::t('SSL Certificates');
+        Modules_Autoinstallssl_Text::forSession();
+        $this->view->pageTitle = \SslPlugin\Branding\Product::NAME;
     }
 
     public function indexAction()
     {
-        $config = Modules_Sslautomation_Core::config();
+        $config = Modules_Autoinstallssl_Core::config();
         $self   = pm_Context::getActionUrl('index', 'index');
         $client = pm_Session::getClient();
         // The administrator can open a customer's list and work there in the customer's name: what is ordered
@@ -54,20 +54,20 @@ class IndexController extends pm_Controller_Action
         }
         $this->view->owners    = $admin !== null ? self::owners() : [];
         $this->view->ownerId   = $acting ? (int)$client->getId() : 0;
-        $this->view->ownerName = $acting ? Modules_Sslautomation_Job::ownerName(Modules_Sslautomation_Job::KEY . (int)$client->getId()) : '';
+        $this->view->ownerName = $acting ? Modules_Autoinstallssl_Job::ownerName(Modules_Autoinstallssl_Job::KEY . (int)$client->getId()) : '';
         $this->view->ownUrl    = pm_Context::getActionUrl('index', 'index');
-        $guard  = new FormGuard(Modules_Sslautomation_Core::sessionSecret(), 'plesk-' . ($acting ? (int)$admin->getId() . '-as-' : '') . (int)$client->getId());
-        $view   = new View(Modules_Sslautomation_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
+        $guard  = new FormGuard(Modules_Autoinstallssl_Core::sessionSecret(), 'plesk-' . ($acting ? (int)$admin->getId() . '-as-' : '') . (int)$client->getId());
+        $view   = new View(Modules_Autoinstallssl_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
 
         $log = null;
         try {
             if ($acting) {
                 // the hosting provider decides here: the plan's switch is for the customer's own sessions
-                $limits = new Modules_Sslautomation_Guard($client, false);
+                $limits = new Modules_Autoinstallssl_Guard($client, false);
             } elseif ($admin !== null) {
                 $kept = [];
                 try {
-                    foreach ((new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current()))->read()->all() as $one) {
+                    foreach ((new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), ServerId::current()))->read()->all() as $one) {
                         foreach ((array)$one->names as $name) {
                             $kept[] = (string)$name;
                         }
@@ -78,33 +78,33 @@ class IndexController extends pm_Controller_Action
                 } catch (\Throwable $e) {
                     // an unreadable list is reported by the shared page below
                 }
-                $limits = Modules_Sslautomation_Guard::forAdminsOwnList($client, $kept);
+                $limits = Modules_Autoinstallssl_Guard::forAdminsOwnList($client, $kept);
             } else {
-                $limits = new Modules_Sslautomation_Guard($client);
+                $limits = new Modules_Autoinstallssl_Guard($client);
             }
             if (!$limits->allowed()) {
                 // the hosting plan does not include the extension (or there is no website in it yet)
-                $this->show($view->render('cpanel/problem', ['title' => Modules_Sslautomation_Text::t('Not available'), 'text' => Modules_Sslautomation_Text::t('SSL certificates are not part of your hosting plan, or there is no website in it yet.'), 'code' => 'PLAN']), $config);
+                $this->show($view->render('cpanel/problem', ['title' => Modules_Autoinstallssl_Text::t('Not available'), 'text' => Modules_Autoinstallssl_Text::t('SSL certificates are not part of your hosting plan, or there is no website in it yet.'), 'code' => 'PLAN']), $config);
 
                 return;
             }
             $request = $this->getRequest();
             try {
                 // a certificate list that a restore from a Plesk backup put aside for this customer
-                Modules_Sslautomation_Backup::takeQueued((int)$client->getId());
+                Modules_Autoinstallssl_Backup::takeQueued((int)$client->getId());
             } catch (\Throwable $e) {
                 // the regular run brings it in
             }
-            $store   = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
+            $store   = new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), ServerId::current());
             // every call to the certificate service is noted with its trace ID, for the administrator's log page
             $log     = new \SslPlugin\Support\ActivityLog($store->directory());
             $app     = new App(
                 $store,
-                new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Sslautomation_Core::broker((int)$client->getId())),
+                new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Autoinstallssl_Core::broker((int)$client->getId())),
                 $config,
                 $guard,
                 $view,
-                new Modules_Sslautomation_Panel($limits, (string)$client->getProperty('email')),
+                new Modules_Autoinstallssl_Panel($limits, (string)$client->getProperty('email')),
                 \SslPlugin\Panel\WebLook::fetch(...),
             );
             $method  = $request->isPost() ? 'POST' : 'GET';
@@ -121,7 +121,7 @@ class IndexController extends pm_Controller_Action
             $flash = null;
             $id    = is_string($query['id'] ?? null) ? $query['id'] : '';
             if (($query['page'] ?? '') === 'view' && $id !== '') {
-                $https = new Modules_Sslautomation_Https($limits, new Modules_Sslautomation_Domains($limits, (string)$client->getProperty('email')));
+                $https = new Modules_Autoinstallssl_Https($limits, new Modules_Autoinstallssl_Domains($limits, (string)$client->getProperty('email')));
                 if ($method === 'POST' && ($post['do'] ?? '') === 'https') {
                     $flash  = $this->switchHttps($https, $store->read()->get($id), $guard, $post);
                     $method = 'GET'; // the shared page below is only shown
@@ -150,9 +150,9 @@ class IndexController extends pm_Controller_Action
             }
         } catch (Throwable $e) {
             // never a blank page or a PHP error for the customer; the detail goes to Plesk's log
-            pm_Log::err('sslautomation: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            pm_Log::err('autoinstallssl: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             $log?->note('error', 'A page could not be shown (' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine() . ')');
-            $content = $view->render('cpanel/problem', ['title' => Modules_Sslautomation_Text::t('Something went wrong'), 'text' => Modules_Sslautomation_Text::t('The page could not be shown.'), 'code' => 'PAGE']);
+            $content = $view->render('cpanel/problem', ['title' => Modules_Autoinstallssl_Text::t('Something went wrong'), 'text' => Modules_Autoinstallssl_Text::t('The page could not be shown.'), 'code' => 'PAGE']);
         }
 
         $this->show($content, $config);
@@ -185,28 +185,28 @@ class IndexController extends pm_Controller_Action
      * @param array<string,mixed> $post
      * @return array{tone:string,title:string,text:string}
      */
-    private function switchHttps(Modules_Sslautomation_Https $https, ?\SslPlugin\Store\Record $record, FormGuard $guard, array $post): array
+    private function switchHttps(Modules_Autoinstallssl_Https $https, ?\SslPlugin\Store\Record $record, FormGuard $guard, array $post): array
     {
         $what = ($post['what'] ?? '') === 'hsts' ? 'hsts' : 'redirect';
         $on   = ($post['to'] ?? '') === 'on';
         if ($record === null || !$guard->accepts('https', 'POST', $post)) {
-            return ['tone' => 'warning', 'title' => Modules_Sslautomation_Text::t('Nothing was changed'), 'text' => Modules_Sslautomation_Text::t('The page was open for too long. Please try again.')];
+            return ['tone' => 'warning', 'title' => Modules_Autoinstallssl_Text::t('Nothing was changed'), 'text' => Modules_Autoinstallssl_Text::t('The page was open for too long. Please try again.')];
         }
         if ($what === 'hsts' && $on && $record->environment !== 'production') {
-            return ['tone' => 'warning', 'title' => Modules_Sslautomation_Text::t('Nothing was changed'), 'text' => Modules_Sslautomation_Text::t('HSTS cannot be switched on for a test certificate: browsers do not trust it and would lock visitors out.')];
+            return ['tone' => 'warning', 'title' => Modules_Autoinstallssl_Text::t('Nothing was changed'), 'text' => Modules_Autoinstallssl_Text::t('HSTS cannot be switched on for a test certificate: browsers do not trust it and would lock visitors out.')];
         }
         try {
             $name = $https->set($record, (int)($post['site'] ?? 0), $what, $on);
         } catch (Throwable $e) {
-            pm_Log::err('sslautomation: https switch: ' . get_class($e) . ': ' . $e->getMessage());
+            pm_Log::err('autoinstallssl: https switch: ' . get_class($e) . ': ' . $e->getMessage());
 
-            return ['tone' => 'danger', 'title' => Modules_Sslautomation_Text::t('Plesk did not make the change'), 'text' => Modules_Sslautomation_Text::t('Try it in the website\'s own settings in Plesk (Hosting, or SSL/TLS Certificates), or ask your hosting provider.')];
+            return ['tone' => 'danger', 'title' => Modules_Autoinstallssl_Text::t('Plesk did not make the change'), 'text' => Modules_Autoinstallssl_Text::t('Try it in the website\'s own settings in Plesk (Hosting, or SSL/TLS Certificates), or ask your hosting provider.')];
         }
         $text = $what === 'hsts'
-            ? (Modules_Sslautomation_Text::t($on ? 'Browsers that visit {name} now remember for six months to use HTTPS only.' : 'HSTS is off for {name}. A browser that already remembered it learns that on its next visit.', ['name' => $name]))
-            : (Modules_Sslautomation_Text::t($on ? 'Visitors who open http://{name} are sent to https:// now.' : '{name} can be opened over http:// again.', ['name' => $name]));
+            ? (Modules_Autoinstallssl_Text::t($on ? 'Browsers that visit {name} now remember for six months to use HTTPS only.' : 'HSTS is off for {name}. A browser that already remembered it learns that on its next visit.', ['name' => $name]))
+            : (Modules_Autoinstallssl_Text::t($on ? 'Visitors who open http://{name} are sent to https:// now.' : '{name} can be opened over http:// again.', ['name' => $name]));
 
-        return ['tone' => 'success', 'title' => Modules_Sslautomation_Text::t($what === 'hsts' ? ($on ? 'HSTS is on' : 'HSTS is off') : ($on ? 'The redirect is on' : 'The redirect is off')), 'text' => $text];
+        return ['tone' => 'success', 'title' => Modules_Autoinstallssl_Text::t($what === 'hsts' ? ($on ? 'HSTS is on' : 'HSTS is off') : ($on ? 'The redirect is on' : 'The redirect is off')), 'text' => $text];
     }
 
     /**
@@ -248,10 +248,10 @@ class IndexController extends pm_Controller_Action
 
         return [
             'tone'  => 'warning',
-            'title' => Modules_Sslautomation_Text::t('Not in this certificate: {names}', ['names' => $names]),
+            'title' => Modules_Autoinstallssl_Text::t('Not in this certificate: {names}', ['names' => $names]),
             'text'  => $noDns
-                ? Modules_Sslautomation_Text::t('The certificate authority issued the certificate without it, because it has no DNS record. Visitors who open that address get a browser warning. If you use the address, add its DNS record and then use Replace now below to get a certificate that has it.')
-                : Modules_Sslautomation_Text::t('The certificate authority issued the certificate without it. Visitors who open that address get a browser warning. Use Replace now below to ask for a certificate that has it.'),
+                ? Modules_Autoinstallssl_Text::t('The certificate authority issued the certificate without it, because it has no DNS record. Visitors who open that address get a browser warning. If you use the address, add its DNS record and then use Replace now below to get a certificate that has it.')
+                : Modules_Autoinstallssl_Text::t('The certificate authority issued the certificate without it. Visitors who open that address get a browser warning. Use Replace now below to ask for a certificate that has it.'),
         ];
     }
 
@@ -266,7 +266,7 @@ class IndexController extends pm_Controller_Action
         try {
             foreach (pm_Client::getAll() as $one) {
                 if (!$one->isAdmin()) {
-                    $out[(int)$one->getId()] = Modules_Sslautomation_Job::ownerName(Modules_Sslautomation_Job::KEY . (int)$one->getId());
+                    $out[(int)$one->getId()] = Modules_Autoinstallssl_Job::ownerName(Modules_Autoinstallssl_Job::KEY . (int)$one->getId());
                 }
             }
         } catch (\Throwable $e) {
@@ -281,10 +281,12 @@ class IndexController extends pm_Controller_Action
     {
         $css = rtrim(pm_Context::getHtdocsDir(), '/') . '/assets/sslplugin.css';
         $this->view->content    = $content;
-        $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Sslautomation_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
+        $this->view->stylesheet = pm_Context::getBaseUrl() . 'assets/sslplugin.css?v=' . rawurlencode(Modules_Autoinstallssl_Core::version() . '-' . (string)(@filemtime($css) ?: 0));
         $this->view->accent     = $config->accentColour();
         $this->view->brand      = $config->brandName();
         $this->view->logo       = $config->logo();
+        // shown only while the hosting provider has set no name and no logo of its own
+        $this->view->product    = \SslPlugin\Branding\Product::banner(rtrim(pm_Context::getHtdocsDir(), '/\\') . '/assets');
         // the administrator gets a way back to the server-wide pages
         $this->view->adminUrl   = pm_Session::getClient()->isAdmin() ? pm_Context::getActionUrl('admin', 'index') : '';
     }

@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 /**
  * Development only: exercises the DNS validation adapter for one customer against the real panel.
- *   plesk bin extension --exec sslautomation dev-dns-check.php <customer login> <domain> [<other customer's domain>]
+ *   plesk bin extension --exec autoinstallssl dev-dns-check.php <customer login> <domain> [<other customer's domain>]
  * Adds test records to the domain's zone in Plesk and removes them again.
- *   ... dev-dns-check.php <login> <domain> keep     leaves one TXT record _sslautomation-check.<domain> = "kept"
+ *   ... dev-dns-check.php <login> <domain> keep     leaves one TXT record _autoinstallssl-check.<domain> = "kept"
  *   ... dev-dns-check.php <login> <domain> drop     removes it
  * Plesk hands a changed zone to the name server only when the script has ended, so the name server's answer
- * is looked at from outside:  dig +short @127.0.0.1 _sslautomation-check.<domain> TXT
+ * is looked at from outside:  dig +short @127.0.0.1 _autoinstallssl-check.<domain> TXT
  */
-pm_Context::init('sslautomation');
-Modules_Sslautomation_Core::boot();
+pm_Context::init('autoinstallssl');
+Modules_Autoinstallssl_Core::boot();
 
 [$login, $name, $foreign] = [$argv[1] ?? '', strtolower($argv[2] ?? ''), strtolower($argv[3] ?? '')];
 $client  = pm_Client::getByLogin($login);
-$domains = new Modules_Sslautomation_Domains(new Modules_Sslautomation_Guard($client), (string)$client->getProperty('email'));
+$domains = new Modules_Autoinstallssl_Domains(new Modules_Autoinstallssl_Guard($client), (string)$client->getProperty('email'));
 $fail    = 0;
 $say     = static function (string $what, bool $ok, string $more = '') use (&$fail): void {
     $fail += $ok ? 0 : 1;
     echo $ok ? 'ok    ' : 'FAIL  ', $what, $more !== '' ? '  (' . $more . ')' : '', "\n";
 };
-$real = new Modules_Sslautomation_ProofZones($domains);
+$real = new Modules_Autoinstallssl_ProofZones($domains);
 if (in_array($foreign, ['keep', 'drop'], true)) {
-    $foreign === 'keep' ? $real->place($name, '_sslautomation-check.' . $name, 'TXT', 'kept') : $real->remove($name, '_sslautomation-check.' . $name, 'TXT', 'kept');
+    $foreign === 'keep' ? $real->place($name, '_autoinstallssl-check.' . $name, 'TXT', 'kept') : $real->remove($name, '_autoinstallssl-check.' . $name, 'TXT', 'kept');
     echo $foreign === 'keep' ? "placed
 " : "removed
 ";
@@ -44,11 +44,11 @@ $ns   = [];
 foreach ($zone->getRecordsByType(pm_Dns_Record::TYPE_NS) as $record) {
     $ns[] = rtrim((string)$record->getValue(), '.');
 }
-$say('authority: local when the public name servers are the zone\'s own', (new Modules_Sslautomation_ProofZones($domains, static fn (): array => [strtoupper($ns[0]) . '.']))->authority($name)['local'] === true, $ns[0] ?? '');
-$say('authority: not local when the public name servers are somebody else\'s', (new Modules_Sslautomation_ProofZones($domains, static fn (): array => ['ns1.dns-provider.example']))->authority($name)['local'] === false);
-$say('authority: not local when the public DNS gives no answer', (new Modules_Sslautomation_ProofZones($domains, static fn (): array => []))->authority($name)['local'] === false);
+$say('authority: local when the public name servers are the zone\'s own', (new Modules_Autoinstallssl_ProofZones($domains, static fn (): array => [strtoupper($ns[0]) . '.']))->authority($name)['local'] === true, $ns[0] ?? '');
+$say('authority: not local when the public name servers are somebody else\'s', (new Modules_Autoinstallssl_ProofZones($domains, static fn (): array => ['ns1.dns-provider.example']))->authority($name)['local'] === false);
+$say('authority: not local when the public DNS gives no answer', (new Modules_Autoinstallssl_ProofZones($domains, static fn (): array => []))->authority($name)['local'] === false);
 
-$mark  = 'sslautomation-check-' . bin2hex(random_bytes(4));
+$mark  = 'autoinstallssl-check-' . bin2hex(random_bytes(4));
 $count = static fn (): int => count($domains->zoneFor($name)->getRecords());
 $start = $count();
 foreach ([['TXT', '_' . $mark . '.' . $name, $mark . '-value'], ['CNAME', '_' . $mark . 'c.' . $name, $mark . '.dcv.example.com'], ['TXT', $name, $mark . '-apex']] as [$type, $host, $value]) {

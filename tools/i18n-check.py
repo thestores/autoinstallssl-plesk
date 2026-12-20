@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """i18n-check.py CORE_LOCALES_DIR  - compares plib/lang/<code>.php with the code.
 
-Every text handed to Modules_Sslautomation_Text::t() or to a template's $tr() must have a translation, here or
+Every text handed to Modules_Autoinstallssl_Text::t() or to a template's $tr() must have a translation, here or
 in the shared core's file; every translation here must belong to a text that is still in the code; a
 translation keeps the {placeholders} of its text. Texts are found as the quoted strings inside such a call,
 so a text chosen with ?: inside the call is found too.
@@ -26,7 +26,7 @@ def pairs(path):
 def calls(source):
     """the quoted strings inside each ...Text::t( / $tr( call, up to its closing bracket; array keys left out"""
     found = set()
-    for start in re.finditer(r"(?:Modules_Sslautomation_Text::t|\$tr)\(", source):
+    for start in re.finditer(r"(?:Modules_Autoinstallssl_Text::t|\$tr)\(", source):
         depth, i, begin = 1, start.end(), start.end()
         while i < len(source) and depth > 0:
             c = source[i]

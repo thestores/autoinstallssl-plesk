@@ -13,7 +13,7 @@ show() { echo "logo on the settings page: $(grep -c 'sp-logo-now' "$O")  $(grep 
 login() { L=$(plesk login "$1" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#'); rm -f "$J"; curl -skL -c "$J" -b "$J" -o /dev/null "$L"; }
 
 login admin
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/admin/index?page=settings"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/admin/index?page=settings"
 curl -sk -b "$J" -c "$J" -o "$O" -w 'settings %{http_code} ' "$P"; show
 if [ -n "$WHAT" ]; then
     PT=$(grep -o 'id="forgery_protection_token" content="[^"]*"' "$O" | sed 's/.*content="//;s/"//')
@@ -25,7 +25,7 @@ if [ -n "$WHAT" ]; then
     if [ "$WHAT" = "remove" ]; then ARGS+=(--form-string logo_remove=1); else ARGS+=(-F "logo=@$WHAT"); fi
     curl -sk -b "$J" -c "$J" -o "$O" -w 'save %{http_code} ' "${ARGS[@]}" "$P"; show
 fi
-ls -la /usr/local/psa/var/modules/sslautomation/ | grep -c 'logo-' | sed 's/^/logo files kept: /'
+ls -la /usr/local/psa/var/modules/autoinstallssl/ | grep -c 'logo-' | sed 's/^/logo files kept: /'
 login "${CUSTOMER:-t1}"
-curl -sk -b "$J" -c "$J" -o "$O" "https://127.0.0.1:8443/modules/sslautomation/index.php/index/index"
+curl -sk -b "$J" -c "$J" -o "$O" "https://127.0.0.1:8443/modules/autoinstallssl/index.php/index/index"
 echo "customer page: $(grep -o 'class="sp-brand"><[a-z]* [a-z]*="data:[a-z/]*\|class="sp-brand"><span>[^<]*' "$O" | head -1)"

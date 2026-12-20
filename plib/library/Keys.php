@@ -9,11 +9,11 @@ use SslPlugin\Panel\LocalCsr;
  * Private keys, kept in Plesk's certificate storage of the website they are for. A key's ID is the ID of its
  * storage entry. Plesk takes no bare key, so a new key is stored together with a request for the same name.
  */
-final class Modules_Sslautomation_Keys implements \SslPlugin\Panel\Keys
+final class Modules_Autoinstallssl_Keys implements \SslPlugin\Panel\Keys
 {
     public function __construct(
-        private readonly Modules_Sslautomation_Repository $repository,
-        private readonly Modules_Sslautomation_Domains $domains,
+        private readonly Modules_Autoinstallssl_Repository $repository,
+        private readonly Modules_Autoinstallssl_Domains $domains,
         private readonly string $label = 'SSL plugin',
     ) {
     }
@@ -26,7 +26,7 @@ final class Modules_Sslautomation_Keys implements \SslPlugin\Panel\Keys
         }
         $domain = $this->domains->domainFor($forName);
         if ($domain === null) {
-            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('This domain is not one of your websites.'));
+            throw new Modules_Autoinstallssl_PleskException(Modules_Autoinstallssl_Text::t('This domain is not one of your websites.'));
         }
         $options = match ($type) {
             'rsa-2048'         => ['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048],
@@ -37,7 +37,7 @@ final class Modules_Sslautomation_Keys implements \SslPlugin\Panel\Keys
         $key = @openssl_pkey_new($options);
         $pem = '';
         if ($key === false || !openssl_pkey_export($key, $pem)) {
-            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('The private key could not be created.'));
+            throw new Modules_Autoinstallssl_PleskException(Modules_Autoinstallssl_Text::t('The private key could not be created.'));
         }
         // the request stored next to the key names the website itself; the one sent with the order is built later
         $csr   = LocalCsr::build($pem, strtolower($domain->getName()));
@@ -51,7 +51,7 @@ final class Modules_Sslautomation_Keys implements \SslPlugin\Panel\Keys
     {
         $entry = ctype_digit($keyId) ? $this->repository->entry((int)$keyId) : null;
         if ($entry === null || $entry['key'] === '') {
-            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('The private key is no longer in Plesk.'));
+            throw new Modules_Autoinstallssl_PleskException(Modules_Autoinstallssl_Text::t('The private key is no longer in Plesk.'));
         }
 
         return $entry['key'];

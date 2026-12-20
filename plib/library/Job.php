@@ -26,7 +26,7 @@ use SslPlugin\Worker\Index;
  * built for that owner and nothing else. The plan permission is not asked here: it decides who may use the
  * pages, and a certificate that is already there is kept alive either way.
  */
-final class Modules_Sslautomation_Job
+final class Modules_Autoinstallssl_Job
 {
     /** a run stops starting new owners after this many seconds; those left go first on the next run */
     public const BUDGET = 420;
@@ -70,12 +70,12 @@ final class Modules_Sslautomation_Job
     public static function runFor(pm_Client $client, bool $checkSites = false): array
     {
         // mails and notes to a customer are written in the language that customer has chosen in Plesk
-        Modules_Sslautomation_Text::forClient($client);
-        $config = Modules_Sslautomation_Core::config();
-        $store  = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
-        $panel  = new Modules_Sslautomation_Panel(new Modules_Sslautomation_Guard($client, false), (string)$client->getProperty('email'));
+        Modules_Autoinstallssl_Text::forClient($client);
+        $config = Modules_Autoinstallssl_Core::config();
+        $store  = new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), ServerId::current());
+        $panel  = new Modules_Autoinstallssl_Panel(new Modules_Autoinstallssl_Guard($client, false), (string)$client->getProperty('email'));
         $log    = new \SslPlugin\Support\ActivityLog($store->directory());
-        $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Sslautomation_Core::broker((int)$client->getId()));
+        $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Autoinstallssl_Core::broker((int)$client->getId()));
         $label  = $config->brandName() !== '' ? $config->brandName() : 'SSL plugin';
         $keys   = $panel->keys($label);
         $sites  = $panel->domains();
@@ -87,7 +87,7 @@ final class Modules_Sslautomation_Job
             new Installer($api, $store, $panel->keys(), $sites, $panel->sites()),
             $keys,
             new Reissuer($api, $store, $keys),
-            new Alerts($store, new Modules_Sslautomation_NoticeMailer(self::mailer(), self::ownerName(self::KEY . (int)$client->getId())), static fn (): string => $sites->contactEmail(), $config),
+            new Alerts($store, new Modules_Autoinstallssl_NoticeMailer(self::mailer(), self::ownerName(self::KEY . (int)$client->getId())), static fn (): string => $sites->contactEmail(), $config),
             $sites,
         );
 
@@ -103,8 +103,8 @@ final class Modules_Sslautomation_Job
             throw $e;
         } finally {
             @touch($store->directory() . '/' . self::MARK);
-            Modules_Sslautomation_Text::use('en'); // the language is process-wide: the next owner starts in English
-            Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
+            Modules_Autoinstallssl_Text::use('en'); // the language is process-wide: the next owner starts in English
+            Modules_Autoinstallssl_Core::collectLog((int)$client->getId(), $log);
         }
     }
 
@@ -129,14 +129,14 @@ final class Modules_Sslautomation_Job
             $told = is_array($told) ? $told : [];
             $now  = time();
             $new  = 0;
-            Modules_Sslautomation_Text::use('en'); // the administrator's list is in English
+            Modules_Autoinstallssl_Text::use('en'); // the administrator's list is in English
             foreach ($data->all() as $record) {
                 foreach (Alerts::due($record, $data, $now, $store->isFromAnotherServer($data)) as $key => $message) {
                     $mark = $record->id . ':' . $key;
                     if (isset($told[$mark]) || $new >= 5) {
                         continue;
                     }
-                    (new pm_Notification())->send(Modules_Sslautomation_Notice_Alert::ID, [
+                    (new pm_Notification())->send(Modules_Autoinstallssl_Notice_Alert::ID, [
                         'subject' => mb_substr(trim((string)preg_replace('/[<>&"\s]+/', ' ', self::ownerName(self::KEY . (int)$client->getId()) . ': ' . $message['subject'])), 0, 240),
                         'text'    => 'This customer has no contact address in Plesk, so nobody was told by e-mail: '
                             . mb_substr(trim((string)preg_replace('/\s+/', ' ', implode(' ', $message['lines']))), 0, 500),
@@ -151,16 +151,16 @@ final class Modules_Sslautomation_Job
                 @file_put_contents($file, json_encode($told), LOCK_EX);
             }
         } catch (Throwable $e) {
-            pm_Log::warn('sslautomation: note for the administrator: ' . get_class($e) . ': ' . $e->getMessage());
+            pm_Log::warn('autoinstallssl: note for the administrator: ' . get_class($e) . ': ' . $e->getMessage());
         }
     }
 
     /** How alert mail leaves this server: sendmail on Linux, Plesk's own mail tool on Windows. */
     public static function mailer(): \SslPlugin\Alert\Mailer
     {
-        $name = Modules_Sslautomation_Core::config()->brandName();
-        if (Modules_Sslautomation_Core::onWindows()) {
-            return new Modules_Sslautomation_WindowsMailer($name, Modules_Sslautomation_WindowsMailer::binary(), self::sender(), rtrim(pm_Context::getVarDir(), '/\\') . DIRECTORY_SEPARATOR . 'tmp');
+        $name = Modules_Autoinstallssl_Core::config()->brandName();
+        if (Modules_Autoinstallssl_Core::onWindows()) {
+            return new Modules_Autoinstallssl_WindowsMailer($name, Modules_Autoinstallssl_WindowsMailer::binary(), self::sender(), rtrim(pm_Context::getVarDir(), '/\\') . DIRECTORY_SEPARATOR . 'tmp');
         }
 
         return new SendmailMailer($name, '/usr/sbin/sendmail', self::sender());
@@ -202,9 +202,15 @@ final class Modules_Sslautomation_Job
         $look   = self::lookDue($var);
         try {
             // certificate lists that a restore from a Plesk backup put aside
-            Modules_Sslautomation_Backup::takeQueued();
+            Modules_Autoinstallssl_Backup::takeQueued();
         } catch (\Throwable $e) {
             // the next run tries again
+        }
+        try {
+            // installed over the earlier version 3.x: its orders come over, a few per run
+            Modules_Autoinstallssl_Takeover::moveEarlier();
+        } catch (\Throwable $e) {
+            // the administrator sees what is left under "Move from 3.x"
         }
         $owners = self::owners();
         $index  = [];
@@ -230,8 +236,8 @@ final class Modules_Sslautomation_Job
                     $index[self::KEY . $id] = Index::clean($report);
                 } catch (Throwable $e) {
                     $result['failed']++;
-                    pm_Log::err('sslautomation job, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-                    Modules_Sslautomation_Log::add('error', self::ownerName(self::KEY . $id) . ': ' . $e->getMessage());
+                    pm_Log::err('autoinstallssl job, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+                    Modules_Autoinstallssl_Log::add('error', self::ownerName(self::KEY . $id) . ': ' . $e->getMessage());
                 }
             }
             if ($result['left'] === 0) {
@@ -243,7 +249,7 @@ final class Modules_Sslautomation_Job
             fclose($lock);
         }
         $result['seconds'] = time() - $start;
-        Modules_Sslautomation_Log::add('run', $result['owners'] . ' customers with certificates, ' . $result['ran'] . ' checked, ' . $result['failed'] . ' failed'
+        Modules_Autoinstallssl_Log::add('run', $result['owners'] . ' customers with certificates, ' . $result['ran'] . ' checked, ' . $result['failed'] . ' failed'
             . ($result['gone'] > 0 ? ', ' . $result['gone'] . ' no longer in Plesk' : '') . ($result['left'] > 0 ? ', ' . $result['left'] . ' left for the next run' : '') . ', ' . $result['seconds'] . ' s');
 
         return $result;
@@ -301,12 +307,12 @@ final class Modules_Sslautomation_Job
                     }
                 }
             }
-            Modules_Sslautomation_Log::add('run', self::ownerName($key) . ': checked on the administrator\'s request');
+            Modules_Autoinstallssl_Log::add('run', self::ownerName($key) . ': checked on the administrator\'s request');
 
             return 'done';
         } catch (Throwable $e) {
-            pm_Log::err('sslautomation check, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-            Modules_Sslautomation_Log::add('error', self::ownerName($key) . ': ' . $e->getMessage());
+            pm_Log::err('autoinstallssl check, user ' . $id . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            Modules_Autoinstallssl_Log::add('error', self::ownerName($key) . ': ' . $e->getMessage());
 
             return 'failed';
         } finally {
@@ -350,9 +356,9 @@ final class Modules_Sslautomation_Job
         }
         @rmdir($inner);
         @rmdir($folder);
-        \SslPlugin\Worker\LogBook::forget(Modules_Sslautomation_Core::ownerKey($id), Modules_Sslautomation_Core::logFolder());
+        \SslPlugin\Worker\LogBook::forget(Modules_Autoinstallssl_Core::ownerKey($id), Modules_Autoinstallssl_Core::logFolder());
         if (!is_dir($folder)) {
-            Modules_Sslautomation_Log::add('removed', 'The certificate list of removed user #' . $id . ' was cleared.');
+            Modules_Autoinstallssl_Log::add('removed', 'The certificate list of removed user #' . $id . ' was cleared.');
         }
     }
 
@@ -389,7 +395,7 @@ final class Modules_Sslautomation_Job
     /** Starts one of the extension's own scripts and lets go of it at once; the argument is a fixed word. */
     private static function startScript(string $name, string $argument = ''): bool
     {
-        $windows = Modules_Sslautomation_Core::onWindows();
+        $windows = Modules_Autoinstallssl_Core::onWindows();
         $plib    = rtrim(pm_Context::getPlibDir(), '/\\');
         $php     = dirname($plib, 3) . '/bin/php' . ($windows ? '.exe' : '');
         $script  = $plib . '/scripts/' . $name;

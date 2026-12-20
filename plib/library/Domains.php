@@ -6,7 +6,7 @@ declare(strict_types=1);
  * The websites of the current owner, as the shared core wants them. Only domains with hosting: a certificate
  * needs a website to be installed on.
  */
-final class Modules_Sslautomation_Domains implements \SslPlugin\Panel\Domains
+final class Modules_Autoinstallssl_Domains implements \SslPlugin\Panel\Domains
 {
     /** @var array<string,pm_Domain>|null by lower-case name */
     private ?array $byName = null;
@@ -17,7 +17,7 @@ final class Modules_Sslautomation_Domains implements \SslPlugin\Panel\Domains
     /** @var string[] */
     private array $dnsOnly = [];
 
-    public function __construct(private readonly Modules_Sslautomation_Guard $guard, private readonly string $email)
+    public function __construct(private readonly Modules_Autoinstallssl_Guard $guard, private readonly string $email)
     {
     }
 
@@ -140,7 +140,7 @@ final class Modules_Sslautomation_Domains implements \SslPlugin\Panel\Domains
                 }
             }
         } catch (\Throwable $e) {
-            pm_Log::err('sslautomation: aliases and mail names: ' . $e->getMessage());
+            pm_Log::err('autoinstallssl: aliases and mail names: ' . $e->getMessage());
         }
 
         return $this->attached = $out;

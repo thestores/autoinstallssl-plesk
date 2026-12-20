@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 /**
  * Dev only (never in a release package): turns one of this extension's installed certificates into what the
- * earlier extension (3.x) would have left behind, to try the migration without a working 3.x.
- *   plesk bin extension --exec sslautomation dev-make-3x-row.php LOGIN RECORD [busy|notoken|gone|wrongorder]
+ * earlier version (3.x) would have left behind, to try the migration without a working 3.x.
+ *   plesk bin extension --exec autoinstallssl dev-make-3x-row.php LOGIN RECORD [busy|notoken|gone|wrongorder]
  * The record is taken off the customer's list (the certificate stays installed in Plesk) and a row with its
  * token is written into 3.x's table. The token is never printed.
  */
-pm_Context::init('sslautomation');
-Modules_Sslautomation_Core::boot();
+pm_Context::init('autoinstallssl');
+Modules_Autoinstallssl_Core::boot();
 
 $client = pm_Client::getByLogin((string)($argv[1] ?? ''));
 $id     = (string)($argv[2] ?? '');
 $kind   = (string)($argv[3] ?? '');
-$store  = new \SslPlugin\Store\AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), \SslPlugin\Store\ServerId::current());
+$store  = new \SslPlugin\Store\AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), \SslPlugin\Store\ServerId::current());
 $record = $store->read()->get($id);
 if ($record === null || $record->vendor !== 'tss') {
     fwrite(STDERR, "No such TheSSLStore record.\n");

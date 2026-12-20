@@ -9,7 +9,7 @@ use SslPlugin\Support\Redactor;
  * failed. Kept in the extension's var folder (readable by Plesk only), shown on the administrator's Log page.
  * Tokens and private keys never get in: every line goes through the redactor first.
  */
-final class Modules_Sslautomation_Log
+final class Modules_Autoinstallssl_Log
 {
     /** the file is cut back to its newer half when it grows past this */
     private const MAX_BYTES = 524288;

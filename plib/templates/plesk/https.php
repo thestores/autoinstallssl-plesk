@@ -12,7 +12,7 @@
  * @var bool $test                 a test certificate: browsers do not trust it, so HSTS is not offered
  * @var array{tone:string,title:string,text:string}|null $flash
  */
-$tr     = static fn (string $text): string => Modules_Sslautomation_Text::t($text);
+$tr     = static fn (string $text): string => Modules_Autoinstallssl_Text::t($text);
 $uses   = static fn (string $which): string => $which === 'this' ? $tr('this certificate') : ($which === 'server' ? $tr('the server\'s own certificate') : $tr('another certificate'));
 $action = $self . '?' . http_build_query(['page' => 'view', 'id' => $id]);
 $form   = static function (int $site, string $what, bool $on, string $label, bool $primary = false) use ($e, $guard, $action): string {

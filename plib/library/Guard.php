@@ -21,9 +21,9 @@ declare(strict_types=1);
  * not ($plan = false): a certificate that is already there keeps being renewed and installed, so switching
  * the permission off never lets a website run into an expired certificate.
  */
-final class Modules_Sslautomation_Guard
+final class Modules_Autoinstallssl_Guard
 {
-    public const PERMISSION = 'manage_sslautomation';
+    public const PERMISSION = 'manage_autoinstallssl';
 
     /**
      * @param bool $plan true: only domains whose subscription has the permission (the pages);
@@ -53,7 +53,7 @@ final class Modules_Sslautomation_Guard
             // no domain of their own
         }
         if ($kept !== []) {
-            $all = new Modules_Sslautomation_Domains(new self($admin), '');
+            $all = new Modules_Autoinstallssl_Domains(new self($admin), '');
             foreach ($kept as $name) {
                 $domain = is_string($name) && $name !== '' ? $all->domainFor($name) : null;
                 if ($domain !== null) {

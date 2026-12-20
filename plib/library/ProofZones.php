@@ -18,7 +18,7 @@ use SslPlugin\Panel\ProofException;
  * Zones are only ever taken from the owner's own domains (through the guard), so one customer cannot place a
  * record in another customer's zone.
  */
-final class Modules_Sslautomation_ProofZones implements \SslPlugin\Panel\ProofZones
+final class Modules_Autoinstallssl_ProofZones implements \SslPlugin\Panel\ProofZones
 {
     public const TYPES = ['TXT', 'CNAME'];
     private const TTL  = 300;
@@ -27,7 +27,7 @@ final class Modules_Sslautomation_ProofZones implements \SslPlugin\Panel\ProofZo
     private array $known = [];
 
     /** @param (\Closure(string):string[])|null $publicNameServers the name servers the public DNS gives for a name (tests) */
-    public function __construct(private readonly Modules_Sslautomation_Domains $domains, private readonly ?\Closure $publicNameServers = null)
+    public function __construct(private readonly Modules_Autoinstallssl_Domains $domains, private readonly ?\Closure $publicNameServers = null)
     {
     }
 
@@ -68,7 +68,7 @@ final class Modules_Sslautomation_ProofZones implements \SslPlugin\Panel\ProofZo
         [$zone, $host, $type, $value] = $this->checked($zone, $host, $type, $value);
         $dnsZone = $this->domains->zoneFor($zone);
         if ($dnsZone === null || self::plain((string)$dnsZone->getName()) !== $zone) {
-            throw new ProofException(Modules_Sslautomation_Text::t('The DNS zone of this domain is not kept in Plesk.'));
+            throw new ProofException(Modules_Autoinstallssl_Text::t('The DNS zone of this domain is not kept in Plesk.'));
         }
         try {
             if ($this->find($dnsZone, $host, $type, $value) !== []) {
@@ -83,8 +83,8 @@ final class Modules_Sslautomation_ProofZones implements \SslPlugin\Panel\ProofZo
             }
             $record->save();
         } catch (\Throwable $e) {
-            pm_Log::err('sslautomation: DNS record: ' . $e->getMessage());
-            throw new ProofException(Modules_Sslautomation_Text::t('Plesk could not add the DNS record. Please add it under Hosting & DNS, DNS Settings.'));
+            pm_Log::err('autoinstallssl: DNS record: ' . $e->getMessage());
+            throw new ProofException(Modules_Autoinstallssl_Text::t('Plesk could not add the DNS record. Please add it under Hosting & DNS, DNS Settings.'));
         }
     }
 
@@ -219,10 +219,10 @@ final class Modules_Sslautomation_ProofZones implements \SslPlugin\Panel\ProofZo
         }
         $label = '/^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)*[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?$/';
         if (!in_array($type, self::TYPES, true) || $zone === '' || preg_match($label, $host) !== 1 || ($host !== $zone && !str_ends_with($host, '.' . $zone))) {
-            throw new ProofException(Modules_Sslautomation_Text::t('The certificate authority gave a DNS record the plugin does not accept.'));
+            throw new ProofException(Modules_Autoinstallssl_Text::t('The certificate authority gave a DNS record the plugin does not accept.'));
         }
         if ($value === '' || strlen($value) > 255 || preg_match('/[\x00-\x1f\x7f"\\\\]/', $value) === 1 || ($type === 'CNAME' && preg_match($label, $value) !== 1)) {
-            throw new ProofException(Modules_Sslautomation_Text::t('The certificate authority gave a DNS record value the plugin does not accept.'));
+            throw new ProofException(Modules_Autoinstallssl_Text::t('The certificate authority gave a DNS record value the plugin does not accept.'));
         }
 
         return [$zone, $host, $type, $value];

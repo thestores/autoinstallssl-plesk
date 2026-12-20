@@ -8,7 +8,7 @@ use SslPlugin\Panel\PanelName;
  * Loads the shared core (plib/vendor/core, the same code the cPanel plugin runs) and tells it which panel it
  * is in. Everything Plesk-specific lives in this library folder; the core never calls Plesk.
  */
-final class Modules_Sslautomation_Core
+final class Modules_Autoinstallssl_Core
 {
     private static bool $booted = false;
 
@@ -121,7 +121,7 @@ final class Modules_Sslautomation_Core
     {
         $session = (string)($_COOKIE[session_name()] ?? ($_COOKIE['PLESKSESSID'] ?? ''));
 
-        return $session === '' ? '' : hash('sha256', 'sslautomation|' . $session);
+        return $session === '' ? '' : hash('sha256', 'autoinstallssl|' . $session);
     }
 
     /** Version of the shared core this build carries. */

@@ -4,10 +4,10 @@
 #   walk-as.sh LOGIN [WORD]     LOGIN = the customer whose list is opened, WORD = what the overview is searched for
 set -uo pipefail
 U="$1"; WORD="${2:-$1}"
-B="https://127.0.0.1:8443/modules/sslautomation/index.php"
+B="https://127.0.0.1:8443/modules/autoinstallssl/index.php"
 O="$(mktemp)"; JA="$(mktemp)"; JU="$(mktemp)"; trap 'rm -f "$O" "$JA" "$JU"' EXIT
 ses() { local l; l=$(plesk login "$1" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#'); curl -skL -c "$2" -b "$2" -o /dev/null "$l"; }
-txt() { sed -n '/id="sslautomation-root"/,$p' "$O" | sed -e 's/<script.*//' -e 's/<[^>]*>/ /g' | tr -s ' \n' ' ' | cut -c1-"${1:-300}"; }
+txt() { sed -n '/id="autoinstallssl-root"/,$p' "$O" | sed -e 's/<script.*//' -e 's/<[^>]*>/ /g' | tr -s ' \n' ' ' | cut -c1-"${1:-300}"; }
 ids() { grep -o 'page=view&amp;id=[0-9a-f]\{16\}' "$1" | grep -o '[0-9a-f]\{16\}$' | sort -u; }
 ID=$(plesk db -Ne "select id from clients where login='$U'" 2>/dev/null | head -1)
 ses admin "$JA"; ses "$U" "$JU"

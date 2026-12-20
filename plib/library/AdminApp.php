@@ -22,7 +22,7 @@ use SslPlugin\Worker\LogBook;
  *   ?page=log        what the background job did lately
  *   ?page=update     the installed version, a newer signed release, the last update (POST do=check looks now,
  *                    do=install starts the update in the background)
- *   ?page=migrate    the orders of the earlier extension (3.x) with what happens to each (POST do=move one,
+ *   ?page=migrate    the orders of the earlier version (3.x) with what happens to each (POST do=move one,
  *                    do=all every order that is ready)
  *   ?page=logs       every call to the certificate service and every noted problem, per customer
  *                    (&account= one customer, &problems=1 only problems, &download=1 as a text file)
@@ -31,7 +31,7 @@ use SslPlugin\Worker\LogBook;
  * (SslPlugin\Whm\Overview, SslPlugin\Whm\Settings); only the wording of the pages is Plesk's own.
  * Nothing in this class calls Plesk: what it needs from the panel is handed in.
  */
-final class Modules_Sslautomation_AdminApp
+final class Modules_Autoinstallssl_AdminApp
 {
     /** rows of the overview shown at once */
     public const PER_PAGE = 50;
@@ -57,7 +57,7 @@ final class Modules_Sslautomation_AdminApp
         private readonly string $logDir = '',
         private readonly ?\Closure $checkOne = null,
         private readonly ?array $only = null,
-        private readonly ?Modules_Sslautomation_Updater $updater = null,
+        private readonly ?Modules_Autoinstallssl_Updater $updater = null,
         private readonly ?\Closure $startUpdate = null,
         private readonly string $credentialsFile = '',
         private readonly ?\Closure $checkCredentials = null,
@@ -148,13 +148,13 @@ final class Modules_Sslautomation_AdminApp
             'logs'     => $this->logs($query),
             'update'   => $this->update($method, $post),
             'migrate'  => $this->migrate($method, $post),
-            'log'      => $this->view->render('plesk/log', ['lines' => Modules_Sslautomation_Log::tail(200, $this->logFile), 'version' => $this->version]),
+            'log'      => $this->view->render('plesk/log', ['lines' => Modules_Autoinstallssl_Log::tail(200, $this->logFile), 'version' => $this->version]),
             default    => $this->overview($method, $query, $post),
         };
     }
 
     /**
-     * The orders of the earlier extension. The work itself is Modules_Sslautomation_Migration's.
+     * The orders of the earlier version. The work itself is Modules_Autoinstallssl_Migration's.
      *
      * @param array<string,mixed> $post
      */
@@ -168,10 +168,10 @@ final class Modules_Sslautomation_AdminApp
             $do = is_string($post['do'] ?? null) ? $post['do'] : '';
             $id = is_string($post['row'] ?? null) && ctype_digit($post['row']) ? (int)$post['row'] : 0;
             if ($do === 'move' && $id > 0 && $this->guard->accepts('migrate:' . $id, $method, $post)) {
-                $result = Modules_Sslautomation_Migration::move($id);
+                $result = Modules_Autoinstallssl_Migration::move($id);
                 $flash  = ['tone' => $result['ok'] ? 'success' : 'warning', 'title' => $result['ok'] ? 'The order was moved' : 'The order was not moved', 'text' => $result['message']];
             } elseif ($do === 'all' && $this->guard->accepts('migrate:all', $method, $post)) {
-                $result = Modules_Sslautomation_Migration::moveAll();
+                $result = Modules_Autoinstallssl_Migration::moveAll();
                 $flash  = [
                     'tone'  => $result['failed'] > 0 ? 'warning' : 'success',
                     'title' => $result['moved'] . ' moved' . ($result['failed'] > 0 ? ', ' . $result['failed'] . ' not moved' : ''),
@@ -181,16 +181,16 @@ final class Modules_Sslautomation_AdminApp
                 $flash = ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'The page was open for too long. Please try again.'];
             }
         }
-        $old   = Modules_Sslautomation_Migration::oldEnvironment();
-        $taken = Modules_Sslautomation_Migration::takeCredentials($this->credentialsFile);
+        $old   = Modules_Autoinstallssl_Migration::oldEnvironment();
+        $taken = Modules_Autoinstallssl_Migration::takeCredentials($this->credentialsFile);
         if ($taken !== [] && $flash === null) {
-            $flash = ['tone' => 'info', 'title' => 'Reseller API credentials taken over', 'text' => 'The Partner Code and API key the earlier extension had saved (' . implode(' and ', array_map(static fn (string $m): string => $m === 'sandbox' ? 'Test' : 'Live', $taken)) . ') are now saved in this extension too. You can see or replace them in Settings.'];
+            $flash = ['tone' => 'info', 'title' => 'Reseller API credentials taken over', 'text' => 'The Partner Code and API key the earlier version had saved (' . implode(' and ', array_map(static fn (string $m): string => $m === 'sandbox' ? 'Test' : 'Live', $taken)) . ') are now saved in this extension too. You can see or replace them in Settings.'];
         }
 
         return $this->view->render('plesk/migrate', [
             'flash'    => $flash,
-            'rows'     => Modules_Sslautomation_Migration::rows(),
-            'results'  => Modules_Sslautomation_Migration::results(),
+            'rows'     => Modules_Autoinstallssl_Migration::rows(),
+            'results'  => Modules_Autoinstallssl_Migration::results(),
             'mismatch' => $old !== '' && $old !== Settings::current($this->settingsFile)['environment'],
             'oldTest'  => $old === 'sandbox',
             'credentials' => Credentials::load($this->credentialsFile)->pair($old !== '' ? $old : 'production') !== null,
@@ -231,7 +231,7 @@ final class Modules_Sslautomation_AdminApp
             } elseif ($do === 'install' && $this->guard->accepts('update:install', $method, $post)) {
                 $flash = $this->startUpdate !== null && ($this->startUpdate)('install')
                     ? ['tone' => 'success', 'title' => 'The update was started', 'text' => 'It takes about a minute. Reload this page to see the result.']
-                    : ['tone' => 'danger', 'title' => 'The update could not be started', 'text' => 'Start it from the command line: plesk bin extension --exec sslautomation update.php install'];
+                    : ['tone' => 'danger', 'title' => 'The update could not be started', 'text' => 'Start it from the command line: plesk bin extension --exec autoinstallssl update.php install'];
             } else {
                 $flash = ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'The page was open for too long. Please try again.'];
             }

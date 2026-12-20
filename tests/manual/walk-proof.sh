@@ -15,7 +15,7 @@ names() { echo "names: $(tr -d '\n' < "$O" | grep -o 'sp-badge[^>]*>[^<]*' | cut
 
 L=$(plesk login "$U" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/index/index"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/index/index"
 V="$P?page=view&id=$ID"
 Q="$P?page=proof&id=$ID&name=$NAME"
 

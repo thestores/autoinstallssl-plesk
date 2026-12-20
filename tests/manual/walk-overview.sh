@@ -6,7 +6,7 @@ A="${1:-}"
 J="$(mktemp)"; O="$(mktemp)"; trap 'rm -f "$J" "$O"' EXIT
 L=$(plesk login admin 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/admin/index"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/admin/index"
 # plain text of the list rows and of the first notice (no pattern matching over the whole page: it is large)
 text() { python3 - "$O" "$1" <<'PY'
 import re, sys

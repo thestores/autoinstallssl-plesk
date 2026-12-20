@@ -5,16 +5,16 @@ declare(strict_types=1);
 /**
  * The signed self-update (PL-18).
  *
- *   plesk bin extension --exec sslautomation update.php status          what is installed, the newest release, the last result
- *   plesk bin extension --exec sslautomation update.php check           look for a newer signed release
- *   plesk bin extension --exec sslautomation update.php check --auto    the same from the daily task; installs it when Settings allow it
- *   plesk bin extension --exec sslautomation update.php install         install the newest release, if it is newer and its signature checks out
+ *   plesk bin extension --exec autoinstallssl update.php status          what is installed, the newest release, the last result
+ *   plesk bin extension --exec autoinstallssl update.php check           look for a newer signed release
+ *   plesk bin extension --exec autoinstallssl update.php check --auto    the same from the daily task; installs it when Settings allow it
+ *   plesk bin extension --exec autoinstallssl update.php install         install the newest release, if it is newer and its signature checks out
  *
  * Always works as Plesk's own user, also when started by root, so the files it writes stay readable for the
  * pages. For a test release only (never on a customer's server): SSLPLUGIN_UPDATE_SOURCE (an https folder) and
  * SSLPLUGIN_UPDATE_TEST_KEY (a base64 public key trusted next to the release keys).
  */
-pm_Context::init('sslautomation');
+pm_Context::init('autoinstallssl');
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -28,9 +28,9 @@ if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
     }
 }
 set_time_limit(0);
-Modules_Sslautomation_Core::boot();
+Modules_Autoinstallssl_Core::boot();
 // everything needed after Plesk's installer replaced these files is loaded before that
-foreach ([Modules_Sslautomation_Updater::class, \SslPlugin\Update\Updater::class, \SslPlugin\Update\Release::class, \SslPlugin\Update\UpdateException::class,
+foreach ([Modules_Autoinstallssl_Updater::class, \SslPlugin\Update\Updater::class, \SslPlugin\Update\Release::class, \SslPlugin\Update\UpdateException::class,
     \SslPlugin\Update\Signature::class, \SslPlugin\Update\SignatureUnavailableException::class, \SslPlugin\Update\TrustedKeys::class, \SslPlugin\Whm\Settings::class] as $class) {
     class_exists($class);
 }
@@ -38,7 +38,7 @@ class_exists(\SslPlugin\Update\Ed25519::class); // the plain-PHP signature check
 
 $source  = getenv('SSLPLUGIN_UPDATE_SOURCE');
 $test    = getenv('SSLPLUGIN_UPDATE_TEST_KEY');
-$updater = Modules_Sslautomation_Updater::forPlesk(is_string($source) ? $source : '', is_string($test) ? $test : '');
+$updater = Modules_Autoinstallssl_Updater::forPlesk(is_string($source) ? $source : '', is_string($test) ? $test : '');
 $print   = static function (array $data): void {
     echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";
 };
@@ -67,7 +67,7 @@ try {
             exit(2);
     }
 } catch (Throwable $e) {
-    pm_Log::err('sslautomation update: ' . get_class($e) . ': ' . $e->getMessage());
+    pm_Log::err('autoinstallssl update: ' . get_class($e) . ': ' . $e->getMessage());
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(1);
 }

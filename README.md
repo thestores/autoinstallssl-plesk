@@ -1,6 +1,7 @@
-# Unified Plesk extension (extension ID: sslautomation)
+# AutoInstall SSL for Plesk (extension ID: autoinstallssl)
 
-One Plesk extension for TheSSLStore and GoGetSSL certificate tokens, talking only to the GGS Gateway.
+The new AutoInstall SSL (in development as 0.x, public as 4.0.0). It has the extension ID of the earlier
+version 3.x and is installed in its place. One Plesk extension for TheSSLStore and GoGetSSL certificate tokens, talking only to the GGS Gateway.
 Plan and tracker: see the "Unified Plesk extension" plan document and tracker sheet.
 
 Guides: [administrator](docs/admin-guide.md), [user](docs/user-guide.md), [compatibility](docs/compatibility.md), [changelog](CHANGELOG.md).
@@ -23,9 +24,9 @@ Guides: [administrator](docs/admin-guide.md), [user](docs/user-guide.md), [compa
 
 ## Menus and plan permission
 
-`plib/hooks/CustomButtons.php` puts "SSL Certificates" into the left menus and next to every website.
-`plib/hooks/Permissions.php` adds the service plan permission `manage_sslautomation` (on by default; command line:
-`plesk bin subscription_settings -u <domain> -ext_permission_sslautomation_manage_sslautomation false`). The guard
+`plib/hooks/CustomButtons.php` puts "AutoInstall SSL" into the left menus and next to every website.
+`plib/hooks/Permissions.php` adds the service plan permission `manage_autoinstallssl` (on by default; command line:
+`plesk bin subscription_settings -u <domain> -ext_permission_autoinstallssl_manage_autoinstallssl false`). The guard
 leaves out the domains of a subscription without it, so pages and buttons follow the switch. The background
 job does not ask for it: certificates that exist are kept alive.
 
@@ -39,13 +40,13 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
 
 ## Subdomains, aliases, mail and webmail
 
-- `Modules_Sslautomation_Domains::domainFor()` maps a certificate name to the website it belongs to: the website
+- `Modules_Autoinstallssl_Domains::domainFor()` maps a certificate name to the website it belongs to: the website
   itself, `www.`, `*.`, an alias (`domain_aliases`, web on), `mail.<domain>` and `webmail.<domain>` of a main
   domain with mail. `extraNames()` offers the last three kinds on the set-up page; `provenByDnsOnly()` says
   which of them need a DNS record (webmail).
 - The shared core installs a wildcard on the websites one level below it that have no certificate of their own
   (`Installer::targets()`), and never installs on a website the certificate does not name.
-- `Modules_Sslautomation_Sites::install()` binds mail and webmail after the website (`domain_pref --update
+- `Modules_Autoinstallssl_Sites::install()` binds mail and webmail after the website (`domain_pref --update
   -mail_certificate / -webmail_certificate`) when they had none or the website's previous certificate.
   Mail stays on the previous certificate while that one names `mail.<domain>`, the new one does not and it is
   still valid; `mailCatchUp()` (every run of the job) moves mail and webmail off a certificate that has run out,
@@ -56,7 +57,7 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
   `urn:ext:sslit:plan-item-sdk:keep-secured`). Check: `tests/manual/walk-away.sh LOGIN RECORD [back]`.
 - Reissue and renewal: `tests/manual/walk-reissue.sh LOGIN RECORD` (`MORE="..."` changes the extra names,
   `STOP=1` only shows the page) and `tests/manual/walk-renew.sh LOGIN OLD_RECORD < new-token`. Alert mails are
-  sent from `Modules_Sslautomation_Job::sender()` (the Plesk administrator's address).
+  sent from `Modules_Autoinstallssl_Job::sender()` (the Plesk administrator's address).
 - Changes in Plesk: `plib/library/EventListener.php` (Plesk reads it from `library/`, not `hooks/`; it runs as
   Plesk's own user also for a root command) only leaves the note `sites.changed`; the next run then does
   the core's look at vanished websites and `forget()` for removed users. An order never changes hands: after a
@@ -66,7 +67,7 @@ The numbers of the overview and the checks of the settings are the shared `SslPl
 - Check of a token for an order that already has its certificate: `tests/manual/walk-add.sh LOGIN < token`.
 - Replaced somewhere else, managed elsewhere, server move: `tests/manual/walk-takeover.sh LOGIN RECORD
   [install|elsewhere|here|claim]`. An outside replacement for a sandbox order comes from
-  `plesk bin extension --exec sslautomation dev-outside-reissue.php LOGIN RECORD [KEYFILE]`; Plesk takes a key only
+  `plesk bin extension --exec autoinstallssl dev-outside-reissue.php LOGIN RECORD [KEYFILE]`; Plesk takes a key only
   with its request or certificate (`plesk bin certificate --create NAME -domain D -key-file F -csr-file F.csr`).
   A server move is tried by changing `server_id` in the customer's `store.json` (load and write it as JSON,
   never with sed).
@@ -86,18 +87,18 @@ another customer's session).
 `pm_Dns_Record`), and only when the public DNS names this zone's name servers for the domain (system resolver;
 a public resolver over HTTPS when the server resolves through itself). Plesk hands a changed zone to the name
 server when the request or script has ended, so a record cannot be read back from the name server in the same run.
-Check on the dev server: `plesk bin extension --exec sslautomation dev-dns-check.php <login> <domain> [<other customer's domain>]`.
+Check on the dev server: `plesk bin extension --exec autoinstallssl dev-dns-check.php <login> <domain> [<other customer's domain>]`.
 
 ## Background job
 
 `plib/scripts/post-install.php` puts `plib/scripts/job.php` into Plesk's scheduler (every ten minutes, as Plesk's
 own user). It goes through every Plesk user that has certificates here and runs the shared
 `SslPlugin\Worker\AccountJob` with a panel limited to that user (`plib/library/Job.php`).
-By hand: `plesk bin extension --exec sslautomation job.php [login]`.
+By hand: `plesk bin extension --exec autoinstallssl job.php [login]`.
 
 ## Releases
 
-    python tools/package.py   # dist/sslautomation_<version>.zip, built from the committed files, without dev scripts
+    python tools/package.py   # dist/autoinstallssl_<version>.zip, built from the committed files, without dev scripts
 
 A release is built on `release/X.Y.Z`, tagged `vX.Y.Z`, then merged into `main`. `release_notes.txt` gets a new
 top entry for every version.

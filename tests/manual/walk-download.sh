@@ -8,7 +8,7 @@ J="$(mktemp)"; O="$(mktemp)"; D="$(mktemp -d)"; trap 'rm -rf "$J" "$O" "$D"' EXI
 
 L=$(plesk login "$U" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/index/index"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/index/index"
 
 curl -sk -b "$J" -c "$J" -o "$O" "$P?page=view&id=$ID"
 PT=$(grep -o 'id="forgery_protection_token" content="[^"]*"' "$O" | sed 's/.*content="//;s/"//')

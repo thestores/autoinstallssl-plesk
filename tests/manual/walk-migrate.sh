@@ -3,7 +3,7 @@
 #   walk-migrate.sh            shows the page
 #   walk-migrate.sh move ROW   presses "Move this order" of one row
 #   walk-migrate.sh all        presses "Move all that are ready"
-# Rows for a server without a working 3.x: plesk bin extension --exec sslautomation dev-make-3x-row.php LOGIN RECORD
+# Rows for a server without a working 3.x: plesk bin extension --exec autoinstallssl dev-make-3x-row.php LOGIN RECORD
 set -uo pipefail
 DO="${1:-}"; ROW="${2:-}"
 J="$(mktemp)"; O="$(mktemp)"; trap 'rm -f "$J" "$O"' EXIT
@@ -16,7 +16,7 @@ show() {
 }
 L=$(plesk login admin 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-B="https://127.0.0.1:8443/modules/sslautomation/index.php/admin/index"
+B="https://127.0.0.1:8443/modules/autoinstallssl/index.php/admin/index"
 curl -sk -b "$J" -c "$J" -o "$O" "$B"; echo "overview button: $(grep -c 'page=migrate' "$O")"
 P="$B?page=migrate"
 curl -sk -b "$J" -c "$J" -o "$O" -w 'page %{http_code}\n' "$P"

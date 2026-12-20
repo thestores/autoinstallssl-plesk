@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /**
- * Orders of the earlier extension (AutoInstall SSL 3.x), from the command line:
- *   plesk bin extension --exec sslautomation migrate.php list        what is there and what would happen
- *   plesk bin extension --exec sslautomation migrate.php run         moves every order that is ready
- *   plesk bin extension --exec sslautomation migrate.php run ROW     moves one (ROW = the first column of list)
+ * Orders of the earlier version (AutoInstall SSL 3.x), from the command line:
+ *   plesk bin extension --exec autoinstallssl migrate.php list        what is there and what would happen
+ *   plesk bin extension --exec autoinstallssl migrate.php run         moves every order that is ready
+ *   plesk bin extension --exec autoinstallssl migrate.php run ROW     moves one (ROW = the first column of list)
  * Works as Plesk's own user, also when started by root. Tokens are never printed.
  */
-pm_Context::init('sslautomation');
+pm_Context::init('autoinstallssl');
 
 if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
     $own = posix_getpwuid((int)@fileowner(rtrim(pm_Context::getVarDir(), '/')));
@@ -19,18 +19,18 @@ if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
     }
 }
 set_time_limit(0);
-Modules_Sslautomation_Core::boot();
+Modules_Autoinstallssl_Core::boot();
 
 $what = (string)($argv[1] ?? 'list');
-if (!Modules_Sslautomation_Migration::available()) {
-    echo "The earlier extension has left nothing on this server.\n";
+if (!Modules_Autoinstallssl_Migration::available()) {
+    echo "The earlier version has left nothing on this server.\n";
     exit(0);
 }
-foreach (Modules_Sslautomation_Migration::takeCredentials(Modules_Sslautomation_Core::credentialsFile()) as $mode) {
-    echo 'Reseller API credentials taken over from the earlier extension (', $mode === 'sandbox' ? 'test' : 'live', ").\n";
+foreach (Modules_Autoinstallssl_Migration::takeCredentials(Modules_Autoinstallssl_Core::credentialsFile()) as $mode) {
+    echo 'Reseller API credentials taken over from the earlier version (', $mode === 'sandbox' ? 'test' : 'live', ").\n";
 }
 if ($what === 'list') {
-    foreach (Modules_Sslautomation_Migration::rows() as $row) {
+    foreach (Modules_Autoinstallssl_Migration::rows() as $row) {
         echo implode("\t", [$row['id'], $row['order'], $row['domain'], $row['plan'] . ($row['plan'] === 'ready' && $row['note'] !== '' ? ' (token read from the order)' : ''), $row['owner']]), "\n";
     }
     exit(0);
@@ -45,13 +45,13 @@ if ($one !== '') {
         fwrite(STDERR, "ROW is the number in the first column of: migrate.php list\n");
         exit(2);
     }
-    $result = Modules_Sslautomation_Migration::move((int)$one);
+    $result = Modules_Autoinstallssl_Migration::move((int)$one);
     echo ($result['ok'] ? 'moved: ' : 'not moved: '), $result['message'], "\n";
     exit($result['ok'] ? 0 : 1);
 }
 $total = ['moved' => 0, 'failed' => 0];
 do {
-    $step = Modules_Sslautomation_Migration::moveAll();
+    $step = Modules_Autoinstallssl_Migration::moveAll();
     $total['moved']  += $step['moved'];
     $total['failed'] += $step['failed'];
 } while ($step['moved'] > 0 && $step['left'] > 0);

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Manual check, run as root on the Plesk dev server: places an order through the pages of the earlier extension
+# Manual check, run as root on the Plesk dev server: places an order through the pages of the earlier version
 # (AutoInstall SSL 3.x), so a real 3.x order exists for "Move from 3.x". Token (54 characters) on stdin, never printed.
 #   STEP=validate|install|status|reinstall [WWW=1] [MODE=TEST|LIVE] walk-3x.sh LOGIN DOMAIN < token
 # install waits for the certificate like the page does; when it is cut off, run reinstall once the order is issued.

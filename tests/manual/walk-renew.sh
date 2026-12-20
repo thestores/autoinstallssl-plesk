@@ -11,7 +11,7 @@ field() { grep -o 'name="sp_form" value="[0-9a-f]*"' "$O" | grep -o '[0-9a-f]\{6
 
 L=$(plesk login "$U" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/index/index"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/index/index"
 
 echo "== old certificate"; curl -sk -b "$J" -c "$J" -o "$O" -w '%{http_code} ' "$P?page=view&id=$OLD"; txt 200; echo; echo -n "   notices: "; notice
 PT=$(grep -o 'id="forgery_protection_token" content="[^"]*"' "$O" | sed 's/.*content="//;s/"//')

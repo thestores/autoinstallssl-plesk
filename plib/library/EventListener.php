@@ -11,7 +11,7 @@ declare(strict_types=1);
  * Nothing is decided from what the event carries, and nothing else is done here: an event may come from the
  * command line as root, and all of this also happens without the event, only later (once a day).
  */
-class Modules_Sslautomation_EventListener implements EventListener
+class Modules_Autoinstallssl_EventListener implements EventListener
 {
     /** something is gone or belongs to somebody else now */
     private const ALWAYS = [
@@ -34,8 +34,8 @@ class Modules_Sslautomation_EventListener implements EventListener
             if (in_array($action, self::RENAMES, true) && !self::renamed((array)$oldValues, (array)$newValues)) {
                 return;
             }
-            pm_Context::init('sslautomation');
-            Modules_Sslautomation_Job::changed();
+            pm_Context::init('autoinstallssl');
+            Modules_Autoinstallssl_Job::changed();
         } catch (Throwable $e) {
             // Plesk's own action must never fail because of this
         }
@@ -54,4 +54,4 @@ class Modules_Sslautomation_EventListener implements EventListener
     }
 }
 
-return new Modules_Sslautomation_EventListener();
+return new Modules_Autoinstallssl_EventListener();

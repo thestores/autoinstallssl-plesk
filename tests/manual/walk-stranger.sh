@@ -9,9 +9,9 @@ set -uo pipefail
 V="$1"; S="$2"
 JV="$(mktemp)"; JS="$(mktemp)"; O="$(mktemp)"; B="$(mktemp)"; trap 'rm -f "$JV" "$JS" "$O" "$B"' EXIT
 H="https://127.0.0.1:8443"
-P="$H/modules/sslautomation/index.php/index/index"
-A="$H/modules/sslautomation/index.php/admin/index"
-R="$H/modules/sslautomation/index.php/reseller/index"
+P="$H/modules/autoinstallssl/index.php/index/index"
+A="$H/modules/autoinstallssl/index.php/admin/index"
+R="$H/modules/autoinstallssl/index.php/reseller/index"
 N=0; F=0
 ok() { N=$((N+1)); if [ "$1" = 1 ]; then echo "ok   $2"; else F=$((F+1)); echo "FAIL $2"; fi; }
 login() { local l; l=$(plesk login "$1" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed "s#https://[^/]*#$H#"); curl -skL -c "$2" -b "$2" -o /dev/null "$l"; }
@@ -124,7 +124,7 @@ fi
 # not signed in
 for U in "$P" "$P?page=view&id=$(echo "$IDS" | head -1)" "$P?page=download&id=$(echo "$IDS" | head -1)" "$A" "$A?page=settings" "$R"; do
   C=$(curl -sk -o "$O" -w '%{http_code}' "$U"); L="$(leak)"
-  ok "$([ -z "$L" ] && ! grep -q 'sp-list__row\|name="sp_form"' "$O" && echo 1 || echo 0)" "not signed in: ${U#$H/modules/sslautomation/index.php} gives nothing (HTTP $C)"
+  ok "$([ -z "$L" ] && ! grep -q 'sp-list__row\|name="sp_form"' "$O" && echo 1 || echo 0)" "not signed in: ${U#$H/modules/autoinstallssl/index.php} gives nothing (HTTP $C)"
 done
 C=$(curl -sk -o "$O" -w '%{http_code}' -d "do=run" "$A"); ok "$(grep -q 'started' "$O" && echo 0 || echo 1)" "not signed in: an administrator action is not run (HTTP $C)"
 

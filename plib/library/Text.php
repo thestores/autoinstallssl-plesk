@@ -10,7 +10,7 @@ use SslPlugin\I18n\Lang;
  * written the same way: the English text is the key. A text without a translation is shown in English.
  * The administrator's and the reseller's overview pages stay in English.
  */
-final class Modules_Sslautomation_Text
+final class Modules_Autoinstallssl_Text
 {
     /** @var array<string,string> */
     private static array $own = [];

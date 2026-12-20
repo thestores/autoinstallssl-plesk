@@ -21,11 +21,13 @@ use SslPlugin\Store\AccountStore;
 use SslPlugin\Store\StoreData;
 
 /**
- * Moves the orders of the earlier extension "AutoInstall SSL" 3.x (ID autoinstallssl) over to this one.
+ * Moves the orders of the earlier version, AutoInstall SSL 3.x, over to this one.
  *
  * 3.x keeps one row per order in Plesk's own database (tss_autoinstall_subscription) with the order's token,
- * and installs its certificates into Plesk's certificate storage, private key included. Both extensions can be
- * installed side by side, so an order is moved one at a time:
+ * and installs its certificates into Plesk's certificate storage, private key included. 3.x has the same
+ * extension ID, so this version is installed in its place: the 3.x code is gone, its rows and certificates stay.
+ * The background job moves the orders by itself (Modules_Autoinstallssl_Takeover::moveEarlier); the administrator
+ * page "Move from 3.x" shows them and moves what was refused before. An order is moved one at a time:
  *
  *  1. the row's token is checked with the certificate service (it must be that very order, with a certificate),
  *  2. the token goes onto the list of the customer who owns the domain now,
@@ -41,12 +43,14 @@ use SslPlugin\Store\StoreData;
  * read from the order itself, by the order number, with the reseller API credentials. It then passes the same
  * checks as a saved one and is stored only on the customer's list.
  */
-final class Modules_Sslautomation_Migration
+final class Modules_Autoinstallssl_Migration
 {
     public const TABLE = 'tss_autoinstall_subscription';
     public const OLD   = 'autoinstallssl';
     /** what 3.x shows as the reason of a switched-off row; also how a moved row is recognised */
-    public const MARK  = 'Moved to SSL Automation';
+    public const MARK  = 'Moved to AutoInstall SSL 4';
+    /** the mark development builds up to 0.36 wrote */
+    private const MARK_BEFORE = 'Moved to SSL Automation';
     /** orders moved by one press of "Move all": each takes a few seconds */
     public const BATCH = 15;
 
@@ -103,7 +107,7 @@ final class Modules_Sslautomation_Migration
         if ($taken === [] || !$next->save($file)) {
             return [];
         }
-        Modules_Sslautomation_Log::add('run', 'Reseller API credentials taken over from 3.x: ' . implode(', ', array_map(static fn (string $m): string => $m === Environment::SANDBOX ? 'test' : 'live', $taken)));
+        Modules_Autoinstallssl_Log::add('run', 'Reseller API credentials taken over from 3.x: ' . implode(', ', array_map(static fn (string $m): string => $m === Environment::SANDBOX ? 'test' : 'live', $taken)));
 
         return $taken;
     }
@@ -127,7 +131,7 @@ final class Modules_Sslautomation_Migration
      * Every 3.x order with what would happen to it. No call leaves the server for this.
      *
      * @return array<int,array{id:int,order:string,domain:string,plan:string,owner:string,owner_id:int,expires:string,note:string}>
-     *         plan: ready | moved | replaced | ended | no_token | bad_token | gone | busy
+     *         plan: ready | moved | replaced | ended | no_token | bad_token | gone
      */
     public static function rows(): array
     {
@@ -141,18 +145,16 @@ final class Modules_Sslautomation_Migration
             $owner  = self::ownerOf($domain);
             $note   = '';
             if ((string)$row['status'] === '2') {
-                $plan = str_starts_with((string)$row['reissue_error_message'], self::MARK) ? 'moved' : 'replaced';
+                $plan = (str_starts_with((string)$row['reissue_error_message'], self::MARK) || str_starts_with((string)$row['reissue_error_message'], self::MARK_BEFORE)) ? 'moved' : 'replaced';
             } elseif (!empty($row['order_expiry_date']) && (string)$row['order_expiry_date'] < $today) {
                 $plan = 'ended';
             } elseif ($owner === null) {
                 $plan = 'gone';
-            } elseif ((string)$row['is_active'] === '0' && (string)$row['status'] === '1') {
-                $plan = 'busy';
             } elseif (self::token((string)$row['token']) !== null) {
                 $plan = 'ready';
             } elseif (self::orderNumber((string)$row['store_order_id']) !== '') {
                 $plan = 'ready';
-                $note = 'Will be moved: the earlier extension has no usable token for this order, so it is read from the order with your API credentials. The installed certificate stays.';
+                $note = 'Will be moved: the earlier version has no usable token for this order, so it is read from the order with your API credentials. The installed certificate stays.';
             } else {
                 $plan = trim((string)$row['token']) === '' ? 'no_token' : 'bad_token';
             }
@@ -186,17 +188,17 @@ final class Modules_Sslautomation_Migration
             }
         }
         if ($row === null) {
-            return self::done($rowId, '', false, 'This order is no longer in the list of the earlier extension.');
+            return self::done($rowId, '', false, 'This order is no longer in the list of the earlier version 3.x.');
         }
         if ($row['plan'] !== 'ready') {
             return self::done($rowId, $row['domain'], false, self::why($row['plan']));
         }
-        $config = Modules_Sslautomation_Core::config();
+        $config = Modules_Autoinstallssl_Core::config();
         $old    = self::oldEnvironment();
         if ($old !== '' && $old !== $config->environment()->mode()) {
             return self::done($rowId, $row['domain'], false, $old === Environment::SANDBOX
-                ? 'The earlier extension works in test mode and this one does not. Switch Test mode on in Settings first.'
-                : 'The earlier extension works with real certificates and this one is in Test mode. Switch Test mode off in Settings first.');
+                ? 'The earlier version works in test mode and this one does not. Switch Test mode on in Settings first.'
+                : 'The earlier version works with real certificates and this one is in Test mode. Switch Test mode off in Settings first.');
         }
         $raw    = (string)$db->fetchOne('SELECT token FROM ' . self::TABLE . ' WHERE id = ?', [$rowId]);
         $token  = self::token($raw) ?? self::fetchToken($row['order'], $config->environment());
@@ -204,9 +206,9 @@ final class Modules_Sslautomation_Migration
             return self::done($rowId, $row['domain'], false, $token . ' Nothing was changed.');
         }
         $client = pm_Client::getByClientId($row['owner_id']);
-        $store  = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
+        $store  = new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), ServerId::current());
         $log    = new \SslPlugin\Support\ActivityLog($store->directory());
-        $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Sslautomation_Core::broker((int)$client->getId()));
+        $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Autoinstallssl_Core::broker((int)$client->getId()));
         $added  = false;
         $id     = '';
 
@@ -219,14 +221,14 @@ final class Modules_Sslautomation_Migration
                 return self::done($rowId, $row['domain'], false, 'The certificate service says this order was cancelled or has ended. Nothing was changed.');
             }
             if ($snapshot->stage !== Snapshot::STAGE_ISSUED) {
-                return self::done($rowId, $row['domain'], false, 'This order is waiting for its certificate. Move it once the certificate is installed.');
+                return self::done($rowId, $row['domain'], false, 'This order is waiting for its certificate. It is tried again once a day; the customer can also add its token on the AutoInstall SSL page.');
             }
-            $guard = new Modules_Sslautomation_Guard($client, false);
-            $panel = new Modules_Sslautomation_Panel($guard, (string)$client->getProperty('email'));
+            $guard = new Modules_Autoinstallssl_Guard($client, false);
+            $panel = new Modules_Autoinstallssl_Panel($guard, (string)$client->getProperty('email'));
             $print = CertBundle::publicFiles((array)($api->files($token)['files'] ?? []))->fingerprint;
             if ($print === '' || $panel->sites()->fingerprint(self::plainName($row['domain'])) !== $print) {
                 return self::done($rowId, $row['domain'], false, 'The website does not use the current certificate of this order (it uses another one, or none). '
-                    . 'Nothing was changed. If this order should protect the website, the customer adds its token on the SSL Certificates page.');
+                    . 'Nothing was changed. If this order should protect the website, the customer adds its token on the AutoInstall SSL page.');
             }
             $had    = $store->read()->findByFingerprint($token->fingerprint());
             $record = (new Redeemer($api, $config->environment(), $store))->redeem($token->value())['record'];
@@ -238,15 +240,15 @@ final class Modules_Sslautomation_Migration
                     throw new InstallException('The certificate does not fit a website of ' . self::clientName($client) . ' on this server.');
                 }
             }
-            self::adopt($store, $id, new Modules_Sslautomation_Repository($guard), self::plainName($row['domain']), $row['order']);
+            self::adopt($store, $id, new Modules_Autoinstallssl_Repository($guard), self::plainName($row['domain']), $row['order']);
         } catch (InstallException | GatewayException | InvalidTokenException | RedeemException $e) {
             if ($added && $id !== '') {
-                // nothing half-moved: the order stays with the earlier extension alone
+                // nothing half-moved: the order stays as 3.x left it
                 $store->update(static fn (StoreData $data) => $data->remove($id));
             }
-            Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
+            Modules_Autoinstallssl_Core::collectLog((int)$client->getId(), $log);
 
-            return self::done($rowId, $row['domain'], false, $e->getMessage() . ' Nothing was changed; the earlier extension keeps this order.');
+            return self::done($rowId, $row['domain'], false, $e->getMessage() . ' Nothing was changed.');
         }
 
         $db->update(
@@ -255,13 +257,13 @@ final class Modules_Sslautomation_Migration
             $db->quoteInto('id = ?', $rowId)
         );
         self::dropOldKey(self::plainName($row['domain']), $row['order']);
-        $log->note('info', 'Order ' . $row['order'] . ' (' . $row['domain'] . ') was moved here from the earlier extension');
-        Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
-        Modules_Sslautomation_Log::add('run', 'Moved from 3.x: ' . $row['domain'] . ', order ' . $row['order'] . ', to ' . self::clientName($client));
+        $log->note('info', 'Order ' . $row['order'] . ' (' . $row['domain'] . ') was moved here from the earlier version');
+        Modules_Autoinstallssl_Core::collectLog((int)$client->getId(), $log);
+        Modules_Autoinstallssl_Log::add('run', 'Moved from 3.x: ' . $row['domain'] . ', order ' . $row['order'] . ', to ' . self::clientName($client));
         // the overview learns about the new certificate at once
-        Modules_Sslautomation_Job::runOne(Modules_Sslautomation_Core::ownerKey((int)$client->getId()));
+        Modules_Autoinstallssl_Job::runOne(Modules_Autoinstallssl_Core::ownerKey((int)$client->getId()));
 
-        return self::done($rowId, $row['domain'], true, 'Moved to ' . self::clientName($client) . '. The installed certificate was kept; the earlier extension no longer touches this order.');
+        return self::done($rowId, $row['domain'], true, 'Moved to ' . self::clientName($client) . '. The installed certificate was kept.');
     }
 
     /**
@@ -307,12 +309,11 @@ final class Modules_Sslautomation_Migration
         return match ($plan) {
             'ready'     => 'Will be moved: the token goes to the domain\'s owner, the installed certificate stays.',
             'moved'     => 'Moved.',
-            'replaced'  => 'Replaced by a newer order in the earlier extension; nothing to move.',
+            'replaced'  => 'Replaced by a newer order in the earlier version; nothing to move.',
             'ended'     => 'The order has ended; nothing to move.',
-            'no_token'  => 'The earlier extension has neither a token nor an order number for this order. The customer adds the token on the SSL Certificates page.',
-            'bad_token' => 'The saved token cannot be read. The customer adds the token on the SSL Certificates page.',
+            'no_token'  => 'The earlier version has neither a token nor an order number for this order. The customer adds the token on the AutoInstall SSL page.',
+            'bad_token' => 'The saved token cannot be read. The customer adds the token on the AutoInstall SSL page.',
             'gone'      => 'The domain is not on this server any more; skipped.',
-            'busy'      => 'The earlier extension is waiting for a new certificate for this order. Move it once that is installed.',
             default     => '',
         };
     }
@@ -343,7 +344,7 @@ final class Modules_Sslautomation_Migration
      * extension's own: once a later certificate has replaced it, the regular cleanup removes it, as 3.x did.
      * An entry with any other name was made by somebody else and is never removed from here.
      */
-    private static function adopt(AccountStore $store, string $id, Modules_Sslautomation_Repository $repository, string $domain, string $order): void
+    private static function adopt(AccountStore $store, string $id, Modules_Autoinstallssl_Repository $repository, string $domain, string $order): void
     {
         try {
             $keyId = (string)($store->read()->get($id)?->keyId ?? '');
@@ -399,11 +400,11 @@ final class Modules_Sslautomation_Migration
     {
         $order = self::orderNumber($order);
         if ($order === '') {
-            return 'The earlier extension has neither a token nor an order number for this order. The customer adds the token on the SSL Certificates page.';
+            return 'The earlier version has neither a token nor an order number for this order. The customer adds the token on the AutoInstall SSL page.';
         }
-        $header = Credentials::load(Modules_Sslautomation_Core::credentialsFile())->header($environment->mode());
+        $header = Credentials::load(Modules_Autoinstallssl_Core::credentialsFile())->header($environment->mode());
         if ($header === null) {
-            return 'The earlier extension has no token for this order, and no reseller API credentials are saved to read it with. Save them in Settings first.';
+            return 'The earlier version has no token for this order, and no reseller API credentials are saved to read it with. Save them in Settings first.';
         }
         try {
             $answer = (new CurlTransport())->send(
@@ -423,7 +424,7 @@ final class Modules_Sslautomation_Migration
         $item = is_array($data) && is_array($data['items'][0] ?? null) ? $data['items'][0] : [];
         $token = (string)($item['id'] ?? '') === $order ? self::token((string)($item['token'] ?? '')) : null;
 
-        return $token ?? 'Order ' . $order . ' could not be read with your reseller API credentials (it may belong to another reseller account). The customer adds the token on the SSL Certificates page.';
+        return $token ?? 'Order ' . $order . ' could not be read with your reseller API credentials (it may belong to another reseller account). The customer adds the token on the AutoInstall SSL page.';
     }
 
     private static function plainName(string $name): string
@@ -445,7 +446,7 @@ final class Modules_Sslautomation_Migration
 
     private static function clientName(pm_Client $client): string
     {
-        return Modules_Sslautomation_Job::ownerName(Modules_Sslautomation_Core::ownerKey((int)$client->getId()));
+        return Modules_Autoinstallssl_Job::ownerName(Modules_Autoinstallssl_Core::ownerKey((int)$client->getId()));
     }
 
     private static function file(): string

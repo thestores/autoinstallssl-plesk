@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Development only: runs every action of the customer pages, and every service below them, as one Plesk user
  * (the stranger) against the domains and certificates of another (the victim). Nothing may get through.
- *   plesk bin extension --exec sslautomation dev-stranger.php <victim login> <stranger login>
+ *   plesk bin extension --exec autoinstallssl dev-stranger.php <victim login> <stranger login>
  *
  * The pages get a correct form token for every action, so what is tested is the wall itself (the guard and the
  * per-owner store), not the token. No call can reach the certificate service: the transport here only counts.
@@ -24,8 +24,8 @@ use SslPlugin\View\View;
 use SslPlugin\Web\App;
 use SslPlugin\Web\FormGuard;
 
-pm_Context::init('sslautomation');
-Modules_Sslautomation_Core::boot();
+pm_Context::init('autoinstallssl');
+Modules_Autoinstallssl_Core::boot();
 
 $victim   = pm_Client::getByLogin((string)($argv[1] ?? ''));
 $stranger = pm_Client::getByLogin((string)($argv[2] ?? ''));
@@ -55,12 +55,12 @@ $refused = static function (callable $call): bool {
 };
 
 // --- what belongs to whom -------------------------------------------------------------------------------
-$vGuard   = new Modules_Sslautomation_Guard($victim, false);
-$vDomains = new Modules_Sslautomation_Domains($vGuard, '');
-$vRepo    = new Modules_Sslautomation_Repository($vGuard);
+$vGuard   = new Modules_Autoinstallssl_Guard($victim, false);
+$vDomains = new Modules_Autoinstallssl_Domains($vGuard, '');
+$vRepo    = new Modules_Autoinstallssl_Repository($vGuard);
 $own      = [];
 foreach ([true, false] as $plan) {
-    foreach ((new Modules_Sslautomation_Guard($stranger, $plan))->domains() as $id => $domain) {
+    foreach ((new Modules_Autoinstallssl_Guard($stranger, $plan))->domains() as $id => $domain) {
         $own[$id] = strtolower($domain->getName());
     }
 }
@@ -78,7 +78,7 @@ $names = array_map(static fn (pm_Domain $d): string => strtolower($d->getName())
 // a name of the victim that is not part of one of the stranger's own names (sub.own.tld of another owner)
 $secretNames = array_values(array_filter($names, static fn (string $n): bool => !in_array(true, array_map(static fn (string $o): bool => str_contains($o, $n), $own), true)));
 
-$vStore   = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$victim->getId()), ServerId::current());
+$vStore   = new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$victim->getId()), ServerId::current());
 $vRecords = $vStore->read()->all();
 $vFile    = $vStore->directory() . '/store.json';
 $vBefore  = is_file($vFile) ? hash_file('sha256', $vFile) : '';
@@ -92,7 +92,7 @@ foreach ($vRecords as $record) {
     }
 }
 // what the stranger legitimately has (an order kept after its domain changed owner shows that name): no secret
-$sOwnStore = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$stranger->getId()), ServerId::current());
+$sOwnStore = new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$stranger->getId()), ServerId::current());
 $ownText   = strtolower((string)json_encode(array_map(static fn ($r): array => [$r->names, $r->orderRef, $r->choices, $r->installed], $sOwnStore->read()->all())));
 $skipped   = array_values(array_filter($secrets, static fn (string $s): bool => str_contains($ownText, strtolower($s))));
 $secrets   = array_values(array_diff($secrets, $skipped));
@@ -113,7 +113,7 @@ echo 'victim ' . $victim->getProperty('login') . ': ' . count($theirs) . ' domai
 
 // --- 1. the guard ---------------------------------------------------------------------------------------
 foreach ([true, false] as $plan) {
-    $guard = new Modules_Sslautomation_Guard($stranger, $plan);
+    $guard = new Modules_Autoinstallssl_Guard($stranger, $plan);
     foreach ($theirs as $id => $domain) {
         $check($refused(static fn () => $guard->domain($id)), 'guard (' . ($plan ? 'pages' : 'job') . '): ' . $domain->getName() . ' refused');
     }
@@ -121,10 +121,10 @@ foreach ([true, false] as $plan) {
 }
 
 // --- 2. the services below the pages --------------------------------------------------------------------
-$sGuard   = new Modules_Sslautomation_Guard($stranger);
-$sDomains = new Modules_Sslautomation_Domains($sGuard, '');
-$sRepo    = new Modules_Sslautomation_Repository($sGuard);
-$sPanel   = new Modules_Sslautomation_Panel($sGuard, '');
+$sGuard   = new Modules_Autoinstallssl_Guard($stranger);
+$sDomains = new Modules_Autoinstallssl_Domains($sGuard, '');
+$sRepo    = new Modules_Autoinstallssl_Repository($sGuard);
+$sPanel   = new Modules_Autoinstallssl_Panel($sGuard, '');
 $check(array_intersect($sDomains->names(), $names) === [], 'domains: names() holds none of the victim\'s');
 foreach ($theirs as $id => $domain) {
     $name = strtolower($domain->getName());
@@ -165,7 +165,7 @@ foreach ($theirs as $id => $domain) {
     $inZone = (int)pm_Bootstrap::getDbAdapter()->fetchOne('SELECT COUNT(*) FROM dns_recs WHERE val = ?', [$value]) + (int)pm_Bootstrap::getDbAdapter()->fetchOne('SELECT COUNT(*) FROM dns_recs WHERE host LIKE ?', [$host . '.%']);
     if ($inZone > 0) {
         try {
-            (new Modules_Sslautomation_Panel($vGuard, ''))->proofZones()->remove($name, $host, 'TXT', $value);
+            (new Modules_Autoinstallssl_Panel($vGuard, ''))->proofZones()->remove($name, $host, 'TXT', $value);
         } catch (Throwable $e) {
             echo "     (the test record $host could not be removed again)\n";
         }
@@ -231,13 +231,13 @@ $transport = new class ($calls) implements HttpTransport {
         return new HttpResponse(503, '{}');
     }
 };
-$config = Modules_Sslautomation_Core::config();
+$config = Modules_Autoinstallssl_Core::config();
 $forms  = new FormGuard('dev-stranger-' . bin2hex(random_bytes(8)), 'plesk-' . (int)$stranger->getId());
-$view   = new View(Modules_Sslautomation_Core::dir() . '/templates', ['self' => '/x', 'guard' => $forms]);
-$sStore = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$stranger->getId()), ServerId::current());
+$view   = new View(Modules_Autoinstallssl_Core::dir() . '/templates', ['self' => '/x', 'guard' => $forms]);
+$sStore = new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$stranger->getId()), ServerId::current());
 $app    = new App($sStore, new Client($transport, $config->environment()), $config, $forms, $view, $sPanel, static fn (): ?array => null);
 $app->offersDownloads = true;
-$https  = new Modules_Sslautomation_Https($sGuard, $sDomains);
+$https  = new Modules_Autoinstallssl_Https($sGuard, $sDomains);
 
 $ids = array_map(static fn ($r): string => $r->id, $vRecords);
 if ($ids === []) {
@@ -290,7 +290,7 @@ foreach ($ids as $id) {
         foreach ($https->sites($record) as $site) {
             $check(false, 'https: the website ' . $site['name'] . ' of the victim is offered for a switch');
         }
-        foreach ((new Modules_Sslautomation_Https($vGuard, $vDomains))->sites($record) as $site) {
+        foreach ((new Modules_Autoinstallssl_Https($vGuard, $vDomains))->sites($record) as $site) {
             // asks for what is already set, so even a broken wall changes nothing
             $check($refused(static fn () => $https->set($record, (int)$site['id'], 'redirect', (bool)$site['redirect'])), 'https: the redirect of ' . $site['name'] . ' cannot be switched');
         }

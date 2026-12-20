@@ -12,7 +12,7 @@ plesk_token() { grep -o 'id="forgery_protection_token" content="[^"]*"' "$O" | s
 
 L=$(plesk login "$U" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/index/index${AS:+/as/$AS}"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/index/index${AS:+/as/$AS}"
 
 curl -sk -b "$J" -c "$J" -o "$O" "$P?page=add"; PT=$(plesk_token)
 curl -sk -b "$J" -c "$J" -o "$O" -w 'add %{http_code}\n' --data-urlencode "forgery_protection_token=$PT" --data-urlencode "sp_form=$(field)" --data-urlencode "token=$TOK" "$P?page=add"

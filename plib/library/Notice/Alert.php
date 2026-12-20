@@ -7,13 +7,13 @@ declare(strict_types=1);
  * sent an alert e-mail about a certificate. Plesk takes only the administrator as the reader of this list
  * (customers and resellers are refused: "Unsupported client type"). The words come with each message.
  */
-final class Modules_Sslautomation_Notice_Alert extends pm_Notifications_PanelNotification
+final class Modules_Autoinstallssl_Notice_Alert extends pm_Notifications_PanelNotification
 {
-    public const ID = 'sslautomation_alert';
+    public const ID = 'autoinstallssl_alert';
 
     public function getTitle()
     {
-        return 'SSL certificates: a customer was told about a problem';
+        return 'AutoInstall SSL: a customer was told about a problem';
     }
 
     public function getSubject()
@@ -33,7 +33,7 @@ final class Modules_Sslautomation_Notice_Alert extends pm_Notifications_PanelNot
 
     public function getActionUrl()
     {
-        return '/modules/sslautomation/index.php/admin/index?show=attention';
+        return '/modules/autoinstallssl/index.php/admin/index?show=attention';
     }
 
     public function openActionInNewTab()
@@ -53,6 +53,6 @@ final class Modules_Sslautomation_Notice_Alert extends pm_Notifications_PanelNot
 
     public function getContext()
     {
-        return 'SSL Certificates';
+        return 'AutoInstall SSL';
     }
 }

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 [ -f tools/qa.env ] && . tools/qa.env
 HOST="${QA_HOST:?set QA_HOST or create tools/qa.env}"
 KEY="${QA_KEY:?set QA_KEY or create tools/qa.env}"
-DIR="pldev/sslautomation"
+DIR="pldev/autoinstallssl"
 PHP=/usr/local/psa/admin/bin/php
 WHAT="${1:-all}"
 S() { ssh -i "$KEY" -o BatchMode=yes -o LogLevel=ERROR "$HOST" "$@"; }
@@ -21,5 +21,5 @@ if [ "$WHAT" = lint ] || [ "$WHAT" = all ]; then
   S "cd $DIR && fail=0; for f in \$(find . -name '*.php' -o -name '*.phtml'); do sudo $PHP -l \"\$f\" >/dev/null 2>/tmp/lint.err || { cat /tmp/lint.err; fail=1; }; done; [ \$fail = 0 ] && echo \"lint OK (\$(find . -name '*.php' -o -name '*.phtml' | wc -l) files)\"; exit \$fail"
 fi
 if [ "$WHAT" = install ] || [ "$WHAT" = all ]; then
-  S "cd $DIR && chmod 0755 sbin/* && rm -f ../sslautomation.zip && zip -qr ../sslautomation.zip . && sudo plesk bin extension --install ../sslautomation.zip | tail -1 && sudo plesk bin extension --exec sslautomation check.php"
+  S "cd $DIR && chmod 0755 sbin/* && rm -f ../autoinstallssl.zip && zip -qr ../autoinstallssl.zip . && sudo plesk bin extension --install ../autoinstallssl.zip | tail -1 && sudo plesk bin extension --exec autoinstallssl check.php"
 fi

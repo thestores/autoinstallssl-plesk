@@ -1,14 +1,14 @@
 <?php
 /**
- * Administrator: the orders of the earlier extension (AutoInstall SSL 3.x) and moving them over.
+ * Administrator: the orders of the earlier version (AutoInstall SSL 3.x) and moving them over.
  * @var callable $e
  * @var string $self
  * @var \SslPlugin\Web\FormGuard $guard
  * @var array{title:string,text:string,tone:string}|null $flash
  * @var array<int,array{id:int,order:string,domain:string,plan:string,owner:string,owner_id:int,expires:string,note:string}> $rows
  * @var array<int,array{at:int,ok:bool,message:string,domain:string}> $results  what the last try said, by row
- * @var bool $mismatch     the earlier extension and this one are in different modes (test / real)
- * @var bool $oldTest      the earlier extension is in test mode
+ * @var bool $mismatch     the earlier version and this one are in different modes (test / real)
+ * @var bool $oldTest      the earlier version is in test mode
  * @var bool $credentials  reseller API credentials are saved for that mode
  */
 $labels = [
@@ -30,14 +30,14 @@ $can   = !$mismatch && $credentials;
 <div class="sp-head">
     <div>
         <h1 class="sp-title">Move from AutoInstall SSL 3.x</h1>
-        <p class="sp-lead">The orders the earlier extension looks after on this server. Moving an order puts its token on the list of the customer who owns the domain, keeps the certificate that is installed, and stops the earlier extension from touching it. Customers are not asked for anything.</p>
+        <p class="sp-lead">The orders of the earlier version 3.x on this server. This version was installed in its place, so nothing renews these orders until they are moved; the background job moves them by itself, a few every ten minutes. Moving an order puts its token on the list of the customer who owns the domain and keeps the certificate that is installed. Customers are not asked for anything.</p>
     </div>
 <?php if ($can && $ready > 0): ?>
     <div class="sp-row">
         <form method="post" action="<?= $e($self . '?page=migrate') ?>">
             <input type="hidden" name="<?= $e($guard::FIELD) ?>" value="<?= $e($guard->token('migrate:all')) ?>">
             <input type="hidden" name="do" value="all">
-            <button class="sp-btn sp-btn--primary" type="submit">Move all that are ready (<?= (int)min($ready, Modules_Sslautomation_Migration::BATCH) ?>)</button>
+            <button class="sp-btn sp-btn--primary" type="submit">Move all that are ready (<?= (int)min($ready, Modules_Autoinstallssl_Migration::BATCH) ?>)</button>
         </form>
     </div>
 <?php endif; ?>
@@ -48,17 +48,17 @@ $can   = !$mismatch && $credentials;
 <?php endif; ?>
 
 <?php if ($mismatch): ?>
-<?= $this->part('notice', ['tone' => 'warning', 'title' => 'The two extensions are in different modes', 'text' => ($oldTest ? 'The earlier extension works in test mode, this one with real certificates.' : 'The earlier extension works with real certificates, this one is in Test mode.') . ' Change Test mode in Settings, then come back: nothing can be moved before.']) ?>
+<?= $this->part('notice', ['tone' => 'warning', 'title' => 'The earlier version worked in the other mode', 'text' => ($oldTest ? 'The earlier version worked in test mode, this one works with real certificates.' : 'The earlier version worked with real certificates, this one is in Test mode.') . ' Change Test mode in Settings, then come back: nothing can be moved before.']) ?>
 <?php elseif (!$credentials): ?>
-<?= $this->part('notice', ['tone' => 'warning', 'title' => 'Reseller API credentials are needed first', 'text' => 'The tokens of the earlier extension only work with your Partner Code and API key. Enter them in Settings (' . ($oldTest ? 'Test' : 'Live') . '), then come back.']) ?>
+<?= $this->part('notice', ['tone' => 'warning', 'title' => 'Reseller API credentials are needed first', 'text' => 'The tokens of the earlier version only work with your Partner Code and API key. Enter them in Settings (' . ($oldTest ? 'Test' : 'Live') . '), then come back.']) ?>
 <?php elseif ($rows !== [] && $open === 0): ?>
-<?= $this->part('notice', ['tone' => 'success', 'title' => 'Nothing is left to move', 'text' => 'The earlier extension has no order left that it looks after. You can remove it in Extensions (AutoInstall SSL); its certificates stay installed.']) ?>
+<?= $this->part('notice', ['tone' => 'success', 'title' => 'Nothing is left to move', 'text' => 'Every order of the earlier version is moved or has ended. Its certificates stay installed.']) ?>
 <?php endif; ?>
 
 <?php if ($rows === []): ?>
 <div class="sp-card">
     <div class="sp-empty">
-        <h2 class="sp-subtitle">The earlier extension has no orders here</h2>
+        <h2 class="sp-subtitle">The earlier version has no orders here</h2>
         <p class="sp-lead">There is nothing to move.</p>
     </div>
 </div>
@@ -83,7 +83,7 @@ $can   = !$mismatch && $credentials;
             <div class="sp-list__cell"><span class="sp-badge<?= $tone !== '' ? ' sp-badge--' . $e($tone) : '' ?>"><?= $e($label) ?></span></div>
             <div class="sp-list__cell"><span class="sp-list__label">Expires </span><?= $row['expires'] !== '' ? $e($row['expires']) : '<span class="sp-muted">Unknown</span>' ?></div>
             <div class="sp-list__cell"><span class="sp-list__label">Order </span><?= $e($row['order']) ?></div>
-            <p class="sp-list__problem"><?= $e($last !== null && !($row['plan'] === 'ready' && $last['ok']) && $row['plan'] !== 'moved' ? 'Last try, ' . gmdate('j M Y, H:i', $last['at']) . ' UTC: ' . $last['message'] : ($row['note'] !== '' ? $row['note'] : Modules_Sslautomation_Migration::why($row['plan']))) ?></p>
+            <p class="sp-list__problem"><?= $e($last !== null && !($row['plan'] === 'ready' && $last['ok']) && $row['plan'] !== 'moved' ? 'Last try, ' . gmdate('j M Y, H:i', $last['at']) . ' UTC: ' . $last['message'] : ($row['note'] !== '' ? $row['note'] : Modules_Autoinstallssl_Migration::why($row['plan']))) ?></p>
 <?php if ($can && $row['plan'] === 'ready'): ?>
             <div class="sp-list__problem sp-row">
                 <form method="post" action="<?= $e($self . '?page=migrate') ?>">
@@ -98,5 +98,5 @@ $can   = !$mismatch && $credentials;
 <?php endforeach; ?>
     </ul>
 </div>
-<p class="sp-help">Both extensions can stay installed while you move orders. An order that is not moved stays with the earlier extension exactly as it was. From the command line: <code>plesk bin extension --exec sslautomation migrate.php list | run [ROW]</code>.</p>
+<p class="sp-help">An order that is not moved stays as the earlier version left it: its certificate stays installed, but nothing renews it. An order that was refused is tried again once a day. From the command line: <code>plesk bin extension --exec autoinstallssl migrate.php list | run [ROW]</code>.</p>
 <?php endif; ?>

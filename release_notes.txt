@@ -1,3 +1,30 @@
+0.37.0 (2026-12-20)
+Development version: not for production servers, not public.
+
+- The extension is now called AutoInstall SSL. The name, the logo and new icons are on the administrator pages,
+  in Plesk's menus and website buttons, in the extension list, in alert notices and in the guides. Customer pages
+  show the AutoInstall SSL logo only while the hosting provider has set no name and no logo of its own.
+- The extension ID is now "autoinstallssl" (was "sslautomation"): pages are under /modules/autoinstallssl/, commands
+  are "plesk bin extension --exec autoinstallssl ...", the package is autoinstallssl_<version>.zip, and the plan
+  permission is ext_permission_autoinstallssl_manage_autoinstallssl.
+- This is the ID of the earlier version, AutoInstall SSL 3.x, so the package is installed in its place (Plesk
+  accepts it over 3.7.2 although the version number is lower). The install replaces the 3.x pages and scripts,
+  removes its two scheduled tasks, keeps its orders, settings and installed certificates, starts in the mode 3.x
+  worked in and takes over its reseller API credentials (3.7.0 or later).
+- The 3.x orders are then moved over by the background job, a few every ten minutes, without anybody pressing a
+  button. An order that is refused is tried again once a day. The overview says how many orders are still being
+  moved and how many could not be moved; "Move from 3.x" shows why. Until an order is moved nothing renews it.
+- An order 3.x was in the middle of replacing is no longer set aside as "waiting": it is tried like the others.
+- Development builds up to 0.36 (extension "sslautomation"): the install copies their settings, API credentials,
+  logo, logs and the customers' certificate lists and removes that extension. A plan permission that was switched
+  off has to be switched off again under its new name.
+- Signed updates: the release file now names the product "autoinstallssl-plesk". An installed "sslautomation"
+  does not accept it and stays as it is until this package is installed by hand.
+- Shared code f66a84e: product name and logo files, the alert e-mail names AutoInstall SSL.
+- Not tried: upload of the package in the Plesk interface (the command line was used), a 3.x order that moves
+  successfully through the background job (no such order is installed on the test server; refused orders were
+  tried), 3.x older than 3.7.
+
 0.36.0 (2026-12-20)
 Development version: not for production servers, not public.
 

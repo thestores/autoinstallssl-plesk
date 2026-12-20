@@ -12,7 +12,7 @@ show() { echo "hours: $(val dns_email_hours)  minutes: $(val wildcard_dns_email_
 
 L=$(plesk login admin 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/admin/index?page=settings"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/admin/index?page=settings"
 curl -sk -b "$J" -c "$J" -o "$O" -w 'settings %{http_code} ' "$P"; show
 [ -z "$H" ] && exit 0
 

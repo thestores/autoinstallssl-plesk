@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /**
- * Development only:  plesk bin extension --exec sslautomation dev-update-check.php
+ * Development only:  plesk bin extension --exec autoinstallssl dev-update-check.php
  *
  * The signed self-update (PL-18) with throwaway keys, packages and folders. Plesk's installer is never run
  * here: a stand-in notes the ZIP it was given. Needs a PHP that can make an Ed25519 key (8.4).
  */
-pm_Context::init('sslautomation');
-Modules_Sslautomation_Core::boot();
+pm_Context::init('autoinstallssl');
+Modules_Autoinstallssl_Core::boot();
 
 use SslPlugin\Update\Signature;
 
@@ -27,9 +27,9 @@ $pair = static function (): array {
 
     return [$key, (string)Signature::rawKey(openssl_pkey_get_details($key)['key'])];
 };
-$tmp = sys_get_temp_dir() . '/sslautomation-update-' . bin2hex(random_bytes(5));
+$tmp = sys_get_temp_dir() . '/autoinstallssl-update-' . bin2hex(random_bytes(5));
 mkdir($tmp, 0700);
-$package = static fn (string $version, string $id = 'sslautomation'): array => [
+$package = static fn (string $version, string $id = 'autoinstallssl'): array => [
     'meta.xml'                          => "<module><id>$id</id><version>$version</version></module>\n",
     'plib/library/Core.php'             => "<?php\n",
     'plib/library/Updater.php'          => "<?php\n",
@@ -40,7 +40,7 @@ $package = static fn (string $version, string $id = 'sslautomation'): array => [
 /** a published release in $cdn: the ZIP of $files, release.json listing $listed (default: the same files), signed with $key */
 $publish = static function (string $cdn, $key, string $version, array $files, ?array $listed = null, array $more = []): void {
     @mkdir($cdn, 0700, true);
-    $asset = 'sslautomation_' . $version . '.zip';
+    $asset = 'autoinstallssl_' . $version . '.zip';
     $zip   = new ZipArchive();
     $zip->open($cdn . '/' . $asset, ZipArchive::CREATE | ZipArchive::OVERWRITE);
     foreach ($files as $name => $body) {
@@ -49,7 +49,7 @@ $publish = static function (string $cdn, $key, string $version, array $files, ?a
     $zip->close();
     $data = (string)file_get_contents($cdn . '/' . $asset);
     $json = (string)json_encode($more + [
-        'format' => 1, 'product' => 'sslplugin-plesk', 'version' => $version, 'released' => '2026-12-15T10:00:00Z', 'notes' => $version . "\n- Better.",
+        'format' => 1, 'product' => 'autoinstallssl-plesk', 'version' => $version, 'released' => '2026-12-15T10:00:00Z', 'notes' => $version . "\n- Better.",
         'min_php' => '8.1', 'asset' => $asset, 'size' => strlen($data), 'sha256' => hash('sha256', $data),
         'files' => array_map(static fn (string $b): string => hash('sha256', $b), $listed ?? $files),
     ]);
@@ -63,7 +63,7 @@ $server = static function (string $name, string $installed, array $keys, bool $i
     mkdir($dir . '/cdn', 0700, true);
     file_put_contents($dir . '/installed', $installed);
     $given   = new ArrayObject();
-    $updater = new Modules_Sslautomation_Updater(
+    $updater = new Modules_Autoinstallssl_Updater(
         static fn (string $url): ?string => is_file($f = $dir . '/cdn/' . basename($url)) ? (string)file_get_contents($f) : null,
         static fn (string $url, string $file): bool => is_file($f = $dir . '/cdn/' . basename($url)) && copy($f, $file),
         static function (string $zip) use ($dir, $given, $installerWorks): array {
@@ -132,7 +132,7 @@ $check('install: another product\'s release is refused', !$r['ok'] && count($giv
 [$u, $cdn, $given] = $server('swapped', '1.0.0', [$public]);
 $publish($cdn, $key, '1.1.0', $package('1.1.0'));
 $zip = new ZipArchive();
-$zip->open($cdn . '/sslautomation_1.1.0.zip');
+$zip->open($cdn . '/autoinstallssl_1.1.0.zip');
 $zip->addFromString('plib/library/Core.php', "<?php\n// changed\n");
 $zip->close();
 $r = $u->install();
@@ -183,7 +183,7 @@ $check('install: a second update at the same time is refused', !$r['ok'] && coun
 flock($held, LOCK_UN);
 fclose($held);
 
-$check('versionIn reads meta.xml', Modules_Sslautomation_Updater::versionIn(rtrim(pm_Context::getPlibDir(), '/\\') . '/meta.xml') === Modules_Sslautomation_Core::version());
+$check('versionIn reads meta.xml', Modules_Autoinstallssl_Updater::versionIn(rtrim(pm_Context::getPlibDir(), '/\\') . '/meta.xml') === Modules_Autoinstallssl_Core::version());
 
 // clean up
 $items = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

@@ -24,7 +24,7 @@ use SslPlugin\Store\StoreData;
  * added to an existing list are looked at again first: is the key here, does the website serve the
  * certificate.
  */
-final class Modules_Sslautomation_Backup
+final class Modules_Autoinstallssl_Backup
 {
     public const FORMAT = 1;
     /** more than this is not taken from a backup (a list is a few kilobytes per order) */
@@ -37,7 +37,7 @@ final class Modules_Sslautomation_Backup
      */
     public static function pack(int $clientId, ?array $names = null): string
     {
-        Modules_Sslautomation_Core::boot();
+        Modules_Autoinstallssl_Core::boot();
         // Plesk runs a backup as root and the list belongs to Plesk's own user: it is read as it is, never opened
         // for writing here
         $file = rtrim(pm_Context::getVarDir(), '/\\') . '/owners/' . $clientId . '/' . AccountStore::DIR_NAME . '/store.json';
@@ -94,7 +94,7 @@ final class Modules_Sslautomation_Backup
         } finally {
             umask($old);
         }
-        Modules_Sslautomation_Job::changed();
+        Modules_Autoinstallssl_Job::changed();
     }
 
     /**
@@ -122,11 +122,11 @@ final class Modules_Sslautomation_Backup
             try {
                 $client = pm_Client::getByClientId((int)$m[1]);
                 $result = self::unpack($client, (string)@file_get_contents($mine));
-                self::note('customer ' . Modules_Sslautomation_Core::ownerKey((int)$m[1]), $result);
+                self::note('customer ' . Modules_Autoinstallssl_Core::ownerKey((int)$m[1]), $result);
                 $taken++;
             } catch (\Throwable $e) {
                 // the customer is not there (any more), or the list cannot be written now: nothing is brought in
-                self::note('customer ' . Modules_Sslautomation_Core::ownerKey((int)$m[1]) . ' failed', ['added' => 0, 'kept' => 0]);
+                self::note('customer ' . Modules_Autoinstallssl_Core::ownerKey((int)$m[1]) . ' failed', ['added' => 0, 'kept' => 0]);
             }
             @unlink($mine);
         }
@@ -144,7 +144,7 @@ final class Modules_Sslautomation_Backup
         if (!is_array($pack) || ($pack['format'] ?? 0) !== self::FORMAT || !is_array($pack['certificates'] ?? null)) {
             return $result;
         }
-        Modules_Sslautomation_Core::boot();
+        Modules_Autoinstallssl_Core::boot();
         $records = [];
         foreach ($pack['certificates'] as $row) {
             if (is_array($row) && is_string($row['id'] ?? null) && preg_match('/^[0-9a-f]{16}$/D', $row['id']) && is_string($row['token'] ?? null) && $row['token'] !== '') {
@@ -156,7 +156,7 @@ final class Modules_Sslautomation_Backup
         }
         $moved  = self::movedKeys((int)$client->getId(), is_array($pack['keys'] ?? null) ? $pack['keys'] : []);
         $from   = is_string($pack['server_id'] ?? null) ? $pack['server_id'] : '';
-        $folder = Modules_Sslautomation_Core::ownerFolder((int)$client->getId());
+        $folder = Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId());
         $store  = new AccountStore($folder, ServerId::current());
         $fresh  = $store->read()->all() === [];
 
@@ -185,7 +185,7 @@ final class Modules_Sslautomation_Backup
             self::markServer($store, $from);
         }
         if ($result['added'] > 0) {
-            Modules_Sslautomation_Job::changed();
+            Modules_Autoinstallssl_Job::changed();
         }
 
         return $result;

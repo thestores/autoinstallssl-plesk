@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""package.py - the release ZIP: dist/sslautomation_<version>.zip
+"""package.py - the release ZIP: dist/autoinstallssl_<version>.zip
 
 Runs tools/build.sh in release mode and zips dist/build with forward-slash paths, fixed times and Unix
 permissions (helpers in sbin/ executable), so the same commit always gives the same file.
@@ -18,7 +18,7 @@ if subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=Tr
     sys.exit("Uncommitted changes: commit first.")
 subprocess.run(["bash", "tools/build.sh"], check=True, env=dict(os.environ, RELEASE="1"))
 version = re.search(r"<version>([^<]+)", open("meta.xml", encoding="utf-8").read()).group(1)
-out = "dist/sslautomation_%s.zip" % version
+out = "dist/autoinstallssl_%s.zip" % version
 files = []
 for folder, _, names in os.walk("dist/build"):
     for name in names:

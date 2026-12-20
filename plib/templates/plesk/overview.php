@@ -42,7 +42,7 @@ $ago = static function (int $time): string {
 ?>
 <div class="sp-head">
     <div>
-        <h1 class="sp-title">SSL Certificates</h1>
+        <h1 class="sp-title">Certificates</h1>
         <p class="sp-lead"><?= $readOnly ? 'Your certificates and those of your customers, with their state and expiry. Each customer manages their own certificates; here you see where help is needed.' : 'Certificates the customers on this server manage with the extension.' ?></p>
     </div>
     <div class="sp-row">
@@ -66,6 +66,27 @@ $ago = static function (int $time): string {
 
 <?php if ($flash !== null): ?>
 <?= $this->part('notice', $flash) ?>
+<?php endif; ?>
+<?php
+// installed in place of the earlier version 3.x: its orders that are not moved yet are renewed by nobody
+$waiting3x = 0;
+$refused3x = 0;
+if (!$readOnly && !empty($migration)) {
+    $tried3x = Modules_Autoinstallssl_Migration::results();
+    foreach (Modules_Autoinstallssl_Migration::rows() as $old) {
+        if ($old['plan'] === 'ready' && !isset($tried3x[$old['id']])) {
+            $waiting3x++;
+        } elseif (in_array($old['plan'], ['ready', 'no_token', 'bad_token'], true)) {
+            $refused3x++;
+        }
+    }
+}
+?>
+<?php if ($waiting3x > 0): ?>
+<?= $this->part('notice', ['tone' => 'info', 'title' => $waiting3x . ($waiting3x === 1 ? ' order of the earlier version 3.x is being moved over' : ' orders of the earlier version 3.x are being moved over'), 'text' => 'The background job moves a few every ten minutes. Nothing renews an order until it is moved.']) ?>
+<?php endif; ?>
+<?php if ($refused3x > 0): ?>
+<?= $this->part('notice', ['tone' => 'warning', 'title' => $refused3x . ($refused3x === 1 ? ' order of the earlier version 3.x could not be moved' : ' orders of the earlier version 3.x could not be moved'), 'text' => 'Nothing renews an order until it is moved. Open "Move from 3.x" to see what holds it back.']) ?>
 <?php endif; ?>
 <?php if (($newer ?? '') !== ''): ?>
 <?= $this->part('notice', ['tone' => 'info', 'title' => 'Version ' . $newer . ' is available', 'text' => 'You have ' . $version . '. See what is new and install it on the Updates page.']) ?>

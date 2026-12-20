@@ -5,7 +5,7 @@
  * @var string $self
  * @var \SslPlugin\Web\FormGuard $guard
  * @var array{title:string,text:string,tone:string}|null $flash
- * @var array<string,mixed> $state  Modules_Sslautomation_Updater::state()
+ * @var array<string,mixed> $state  Modules_Autoinstallssl_Updater::state()
  * @var bool $automatic  Settings: install new versions by itself
  * @var bool $signing  this PHP can check a release signature
  */

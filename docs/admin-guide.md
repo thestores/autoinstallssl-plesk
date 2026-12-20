@@ -24,7 +24,7 @@ server; they are kept in Plesk's own certificate storage of the website.
 
 Install or update from the package:
 
-    plesk bin extension --install sslautomation_<version>.zip
+    plesk bin extension --install autoinstallssl_<version>.zip
 
 Installing a newer package over an older one is the update. Settings and the customers' certificates are kept.
 
@@ -43,38 +43,38 @@ when there is one, with its release notes. Once a day the extension looks for a 
 
 From the command line:
 
-    plesk bin extension --exec sslautomation update.php status
-    plesk bin extension --exec sslautomation update.php check
-    plesk bin extension --exec sslautomation update.php install
+    plesk bin extension --exec autoinstallssl update.php status
+    plesk bin extension --exec autoinstallssl update.php check
+    plesk bin extension --exec autoinstallssl update.php install
 
 There is no "go back" button: to return to an earlier version, install its package by hand.
 
 Check an installation:
 
-    plesk bin extension --exec sslautomation check.php
+    plesk bin extension --exec autoinstallssl check.php
 
 It prints the extension and Plesk versions and whether its data folder can be written.
 
 Remove:
 
-    plesk bin extension --uninstall sslautomation
+    plesk bin extension --uninstall autoinstallssl
 
 Removing takes the scheduled task away. Certificates, keys and what the websites serve are **not** touched:
 they live in Plesk's own storage and stay installed. They are no longer replaced before they end.
 
 ## Where things are in Plesk
 
-- **SSL Certificates** in the left menu of the administrator, resellers and customers, and as a button of
+- **AutoInstall SSL** in the left menu of the administrator, resellers and customers, and as a button of
   every website.
 - The administrator's entry opens the **overview**. From there: *Add or manage certificates* (the customer
   pages, for any website), *Logs*, *Runs*, *Settings*.
 
 ## Who may use it
 
-- **Service plan permission "SSL certificates by token"** (on by default). Switch it off in a plan or for one
+- **Service plan permission "AutoInstall SSL (certificates by token)"** (on by default). Switch it off in a plan or for one
   subscription and the menu entry and buttons go away for that customer. Command line:
 
-      plesk bin subscription_settings -u <domain> -ext_permission_sslautomation_manage_sslautomation false
+      plesk bin subscription_settings -u <domain> -ext_permission_autoinstallssl_manage_autoinstallssl false
 
   Certificates that already exist keep being replaced and installed after the permission is switched off,
   so a website never runs into an expired certificate because of it.
@@ -217,51 +217,61 @@ the DNS check, wildcards, the www and webmail names, Plesk for Windows.
 
 ## Moving from AutoInstall SSL 3.x
 
-The earlier extension (AutoInstall SSL, 3.x) and this one can be installed side by side. When the earlier one
-has orders on the server, the overview shows a button **Move from 3.x**. The page lists every order of the
-earlier extension and says what happens to each.
+This version has the extension ID of the earlier version 3.x (`autoinstallssl`), so installing the package on a
+server that runs 3.x puts this version **in its place**: Plesk treats it as an update.
 
-Before you start: have both extensions in the same mode (test or real certificates). The tokens of the earlier
-extension only work with your reseller API credentials. If the earlier extension (3.7.0 or later) has a Partner
-Code and API key saved, they are taken over when you open the page or run the command, for each mode that has
-none saved here yet; a pair you saved in this extension is never replaced. Otherwise save them in Settings first.
+What the install does on such a server:
 
-"Move this order" (or "Move all that are ready", 15 at a time):
+- The pages, menu entries and scripts of 3.x are replaced, and its two scheduled tasks are removed. From that
+  moment 3.x does nothing any more.
+- What 3.x keeps in Plesk's own database (its orders with their tokens, its settings) is left as it is, and the
+  certificates it installed stay on the websites.
+- This version starts in the mode 3.x worked in (live or test). If 3.x (3.7.0 or later) has a Partner Code and
+  API key saved, they are taken over; a pair saved in this version is never replaced. The tokens of 3.x only work
+  with your reseller API credentials: on a server with an older 3.x, save them in *Settings* right after the install.
+- The background job then moves the 3.x orders over by itself, a few every ten minutes. **Until an order is
+  moved nothing renews it.** The overview shows a button **Move from 3.x**: the page lists every 3.x order,
+  says what happens to each, and lets you move one, or all that are ready (15 at a time), yourself.
+
+Moving an order:
 
 1. checks the saved token with the certificate service: it must be that very order and it must have a certificate;
    the website must use that certificate now (see "Website uses another certificate" below);
 2. puts the token on the list of the customer who owns the domain now;
 3. keeps the certificate that is installed (its private key is found in Plesk's storage), nothing is reissued;
-4. switches the order off in the earlier extension, so its tasks leave it alone.
-   The copy of the order's private key that the earlier extension keeps in its own table is removed: the key
-   stays in Plesk's storage with its certificate.
+4. marks the 3.x row as moved. The copy of the order's private key that 3.x keeps in its own table is removed:
+   the key stays in Plesk's storage with its certificate.
 
-The storage entry the earlier extension made for the order (`<domain>-<order>`) is removed from Plesk once a
-later certificate of the order has replaced it, as the earlier extension did. Entries with other names are
-never removed.
+The storage entry 3.x made for the order (`<domain>-<order>`) is removed from Plesk once a later certificate of
+the order has replaced it, as 3.x did. Entries with other names are never removed.
 
-Customers are not asked for anything. When a step does not work out, nothing is changed and the order stays
-with the earlier extension; the row says why.
+Customers are not asked for anything. When a step does not work out, nothing is changed and the row says why.
+An order that was refused is tried again once a day.
 
 | Row says | Meaning |
 | --- | --- |
 | Ready to move | Will be moved as described. |
-| Moved | Done; this extension looks after the order now. |
-| Waiting for a certificate | The earlier extension is in the middle of a replacement. Move it afterwards. |
-| Ready to move, "read from the order" | The earlier extension has no usable token for the order (it was found by its sync script and never given one). The token is read from the order itself, by its order number, with your reseller API credentials, and then passes the same checks as a saved one. Only an order of your own reseller account can be read. |
-| No token / Token unreadable | The earlier extension has neither a usable token nor an order number. The customer adds the token on the SSL Certificates page. |
+| Moved | Done; this version looks after the order now. |
+| Ready to move, "read from the order" | 3.x has no usable token for the order (it was found by its sync script and never given one). The token is read from the order itself, by its order number, with your reseller API credentials, and then passes the same checks as a saved one. Only an order of your own reseller account can be read. |
+| No token / Token unreadable | 3.x has neither a usable token nor an order number. The customer adds the token on the AutoInstall SSL page. |
 | Domain gone | The domain is not on this server any more; skipped. |
-| Website uses another certificate (shown after a try) | The website does not use this order's current certificate: a newer order of the same domain is on it, the customer put another certificate there, or it has none. Nothing is changed, so an older order can never put itself back over a newer one. If the order should protect the website, the customer adds its token on the SSL Certificates page. |
+| Waiting for its certificate (shown after a try) | The order has no certificate yet, for example because 3.x had just asked for a replacement. It is tried again once a day. |
+| Website uses another certificate (shown after a try) | The website does not use this order's current certificate: a newer order of the same domain is on it, the customer put another certificate there, 3.x had received a new certificate and not installed it yet, or it has none. Nothing is changed, so an older order can never put itself back over a newer one. If the order should protect the website, the customer adds its token on the AutoInstall SSL page. |
 | Replaced earlier / Ended | Nothing to move. |
 
-From the command line: `plesk bin extension --exec sslautomation migrate.php list | run [ROW]`.
+From the command line: `plesk bin extension --exec autoinstallssl migrate.php list | run [ROW]`.
 
-Once nothing is left to move, remove AutoInstall SSL in Extensions. Its certificates stay installed.
+### Development builds up to 0.36 ("SSL Automation")
+
+Up to 0.36 this extension had the ID `sslautomation`. Installing this version on such a server copies its
+settings, API credentials, logo, logs and the customers' certificate lists and then removes `sslautomation`.
+A plan or subscription where the permission was switched off has to be switched off again under its new name
+(see "Who may use it").
 
 ## Where the data is
 
-- Settings, overview, logs: the extension's var folder, `/usr/local/psa/var/modules/sslautomation/`.
-- Each customer's list: `owners/<client ID>/.sslautomation/` in that folder.
+- Settings, overview, logs: the extension's var folder, `/usr/local/psa/var/modules/autoinstallssl/`.
+- Each customer's list: `owners/<client ID>/.autoinstallssl/` in that folder.
 - Private keys and certificates: Plesk's certificate storage of the website.
 
 ## Languages

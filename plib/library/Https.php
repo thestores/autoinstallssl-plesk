@@ -9,12 +9,12 @@ use SslPlugin\Store\Record;
  * the redirect from HTTP to HTTPS (hosting settings) and HSTS (Plesk's SSL It! extension). Nothing is switched
  * by itself; the customer decides per website. A website is only reached through the ownership guard.
  */
-final class Modules_Sslautomation_Https
+final class Modules_Autoinstallssl_Https
 {
     /** How long browsers remember HSTS: SSL It! takes 1minute, 6months or 2years. */
     public const HSTS_AGE = '6months';
 
-    public function __construct(private readonly Modules_Sslautomation_Guard $guard, private readonly Modules_Sslautomation_Domains $domains)
+    public function __construct(private readonly Modules_Autoinstallssl_Guard $guard, private readonly Modules_Autoinstallssl_Domains $domains)
     {
     }
 
@@ -33,7 +33,7 @@ final class Modules_Sslautomation_Https
         }
         $out   = [];
         $entry = (int)($record->installed['key_id'] ?? 0);
-        $store = new Modules_Sslautomation_Repository($this->guard);
+        $store = new Modules_Autoinstallssl_Repository($this->guard);
         $which = static fn (?int $bound): string => $bound === null ? '' : ($bound === 0 ? 'server' : ($bound === $entry ? 'this' : 'other'));
         foreach ($record->names as $name) {
             $site = $this->domains->domainFor((string)$name);

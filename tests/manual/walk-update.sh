@@ -16,7 +16,7 @@ show() {
 }
 L=$(plesk login admin 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/admin/index?page=update"
+P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/admin/index?page=update"
 curl -sk -b "$J" -c "$J" -o "$O" -w 'page %{http_code}\n' "$P"; show
 [ -z "$DO" ] && exit 0
 

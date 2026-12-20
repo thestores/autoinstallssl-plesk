@@ -18,22 +18,22 @@ use SslPlugin\Panel\ProofNames;
  * This class is only reached for a name the guard has confirmed as the owner's, which is what keeps one
  * customer from validating another customer's domain through the shared folder.
  */
-final class Modules_Sslautomation_ProofFiles implements \SslPlugin\Panel\ProofFiles
+final class Modules_Autoinstallssl_ProofFiles implements \SslPlugin\Panel\ProofFiles
 {
     private const SHARED_ROOT = '/var/www/vhosts/default/htdocs';
 
-    public function __construct(private readonly Modules_Sslautomation_Domains $domains)
+    public function __construct(private readonly Modules_Autoinstallssl_Domains $domains)
     {
     }
 
     public function place(string $websiteFolder, string $fileName, string $content): string
     {
         if (!ProofNames::safeName($fileName)) {
-            throw new ProofException(Modules_Sslautomation_Text::t('The certificate authority gave a file name the plugin does not accept.'));
+            throw new ProofException(Modules_Autoinstallssl_Text::t('The certificate authority gave a file name the plugin does not accept.'));
         }
         $domain = $this->domains->domainOfPath($websiteFolder);
         if ($domain === null || rtrim((string)$domain->getDocumentRoot(), '/') !== rtrim($websiteFolder, '/')) {
-            throw new ProofException(Modules_Sslautomation_Text::t('The folder of this website could not be found.'));
+            throw new ProofException(Modules_Autoinstallssl_Text::t('The folder of this website could not be found.'));
         }
         $folder = rtrim($websiteFolder, '/') . '/' . ProofNames::FOLDER;
         $path   = $folder . '/' . $fileName;
@@ -46,13 +46,13 @@ final class Modules_Sslautomation_ProofFiles implements \SslPlugin\Panel\ProofFi
                 $files->filePutContents($path, $content);
             }
         } catch (\Throwable $e) {
-            throw new ProofException(Modules_Sslautomation_Text::t('The validation file could not be written to the website folder (is the disk full or the folder read-only?).'));
+            throw new ProofException(Modules_Autoinstallssl_Text::t('The validation file could not be written to the website folder (is the disk full or the folder read-only?).'));
         }
         if (is_dir(self::SHARED_ROOT)) {
             try {
                 pm_ApiCli::callSbin('proof-file', ['put', $fileName, base64_encode($content)]);
             } catch (\Throwable $e) {
-                pm_Log::err('sslautomation: shared validation folder: ' . $e->getMessage());
+                pm_Log::err('autoinstallssl: shared validation folder: ' . $e->getMessage());
                 // the copy in the website's own folder may still be enough (no nginx rule on this server)
             }
         }

@@ -6,7 +6,7 @@
 set -uo pipefail
 R="$1"; shift
 O="$(mktemp)"; trap 'rm -f "$O" /tmp/walk-reseller.jar' EXIT
-B="https://127.0.0.1:8443/modules/sslautomation/index.php"
+B="https://127.0.0.1:8443/modules/autoinstallssl/index.php"
 login() {
   rm -f /tmp/walk-reseller.jar
   L=$(plesk login "$1" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')

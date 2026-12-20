@@ -6,7 +6,7 @@ You need a **certificate token** from your hosting provider. The token says whic
 
 ## Add a certificate
 
-1. In Plesk open **SSL Certificates** (left menu, or the button of your website).
+1. In Plesk open **AutoInstall SSL** (left menu, or the button of your website).
 2. Choose **Add certificate** and paste your token.
 3. Choose the website the certificate should protect. If your certificate can cover more names, tick the
    ones you want: `www.`, an alias, `mail.` and `webmail.` of the domain.

@@ -40,11 +40,14 @@ $e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | EN
 .sp-log__time{white-space:nowrap;font-variant-numeric:tabular-nums}
 .sp-log__text{word-break:break-word}
 </style>
-<div class="sp<?php echo ($this->wide ?? false) ? ' sp--whm' : ''; ?>" id="sslautomation-root"<?php echo $this->accent !== '' ? ' style="--sp-accent:' . $e($this->accent) . '"' : ''; ?>>
+<div class="sp<?php echo ($this->wide ?? false) ? ' sp--whm' : ''; ?>" id="autoinstallssl-root"<?php echo $this->accent !== '' ? ' style="--sp-accent:' . $e($this->accent) . '"' : ''; ?>>
 <?php if (($this->logo ?? '') !== '') : ?>
     <div class="sp-brand"><img src="<?php echo $e($this->logo); ?>" alt="<?php echo $e($this->brand !== '' ? $this->brand : 'Logo'); ?>"></div>
-<?php elseif ($this->brand !== '') : ?>
+<?php elseif (($this->brand ?? '') !== '') : ?>
     <div class="sp-brand"><span><?php echo $e($this->brand); ?></span></div>
+<?php else : ?>
+    <?php echo (string)($this->product ?? ''); /* the product's own logo: a file of this extension, no user text */ ?>
+
 <?php endif; ?>
 <?php echo $this->content; ?>
 </div>
@@ -54,7 +57,7 @@ $e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | EN
     var meta = document.getElementById('forgery_protection_token');
     var token = meta ? meta.getAttribute('content') : '';
     if (!token) { return; }
-    var forms = document.querySelectorAll('#sslautomation-root form');
+    var forms = document.querySelectorAll('#autoinstallssl-root form');
     for (var i = 0; i < forms.length; i++) {
         if ((forms[i].getAttribute('method') || '').toLowerCase() !== 'post' || forms[i].querySelector('input[name="forgery_protection_token"]')) { continue; }
         var field = document.createElement('input');

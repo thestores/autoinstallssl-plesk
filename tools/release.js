@@ -3,7 +3,7 @@
 //
 //   node tools/release.js X.Y.Z [--key primary | --key-file <pem>]
 //
-// Signs the package the release made (dist/sslautomation_X.Y.Z.zip, built by tools/package.py from a clean
+// Signs the package the release made (dist/autoinstallssl_X.Y.Z.zip, built by tools/package.py from a clean
 // checkout); meta.xml inside it must say version X.Y.Z and release_notes.txt must have the X.Y.Z entry (it
 // becomes the notes). Output in dist/X.Y.Z/:
 //   release.json      format, product, version, released, notes, min_php, asset, size, sha256,
@@ -21,8 +21,8 @@ const path = require('path');
 const zlib = require('zlib');
 const { readPrivate } = require('./sign.js');
 
-const PRODUCT = 'sslplugin-plesk';
-const ID = 'sslautomation';
+const PRODUCT = 'autoinstallssl-plesk';
+const ID = 'autoinstallssl';
 const NEEDED = ['meta.xml', 'plib/library/Core.php', 'plib/library/Updater.php', 'plib/scripts/update.php', 'plib/scripts/post-install.php', 'plib/vendor/core/src/Autoload.php'];
 const root = path.resolve(__dirname, '..');
 const fail = (text) => { console.error('ERROR: ' + text); process.exit(1); };

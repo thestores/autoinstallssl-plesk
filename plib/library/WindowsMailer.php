@@ -13,7 +13,7 @@ use SslPlugin\Alert\SendmailMailer;
  * Plain text only, on purpose: the tool can take an HTML text too, but it puts the two side by side (multipart/mixed)
  * instead of as two forms of one message, so a mail program shows the text twice or the HTML as an attached file.
  */
-final class Modules_Sslautomation_WindowsMailer implements Mailer
+final class Modules_Autoinstallssl_WindowsMailer implements Mailer
 {
     public function __construct(
         private readonly string $fromName,

@@ -6,20 +6,19 @@ declare(strict_types=1);
  * Where the extension shows up in Plesk: the left menu of the customer, the reseller and the administrator,
  * and the Security group of every website. A button is only there for somebody who may use the page; the
  * page checks again by itself, a hidden button is not the protection.
- * Nothing here names the seller: the customer side is white-label.
+ * The entry carries the product's name, AutoInstall SSL (a brand, not translated); nothing here names the seller.
  */
-class Modules_Sslautomation_CustomButtons extends pm_Hook_CustomButtons
+class Modules_Autoinstallssl_CustomButtons extends pm_Hook_CustomButtons
 {
     public function getButtons()
     {
-        $title = 'SSL Certificates';
+        $title = 'AutoInstall SSL';
         $about = 'Order, install and renew SSL certificates with a certificate token.';
         try {
             // the button speaks the language of whoever is signed in, like the pages behind it
-            Modules_Sslautomation_Core::boot();
-            Modules_Sslautomation_Text::forSession();
-            $title = Modules_Sslautomation_Text::t('SSL Certificates');
-            $about = Modules_Sslautomation_Text::t('Order, install and renew SSL certificates with a certificate token.');
+            Modules_Autoinstallssl_Core::boot();
+            Modules_Autoinstallssl_Text::forSession();
+            $about = Modules_Autoinstallssl_Text::t('Order, install and renew SSL certificates with a certificate token.');
         } catch (Throwable $e) {
             // English
         }
@@ -50,7 +49,7 @@ class Modules_Sslautomation_CustomButtons extends pm_Hook_CustomButtons
     public function forUser($options = []): bool
     {
         try {
-            return Modules_Sslautomation_Guard::forSession()->allowed();
+            return Modules_Autoinstallssl_Guard::forSession()->allowed();
         } catch (Throwable $e) {
             return false;
         }
@@ -61,7 +60,7 @@ class Modules_Sslautomation_CustomButtons extends pm_Hook_CustomButtons
     {
         $id = (int)($options['site_id'] ?? ($options['dom_id'] ?? 0));
         try {
-            Modules_Sslautomation_Guard::forSession()->domain($id);
+            Modules_Autoinstallssl_Guard::forSession()->domain($id);
 
             return true;
         } catch (Throwable $e) {

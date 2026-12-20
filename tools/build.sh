@@ -11,7 +11,7 @@ OUT=dist/build
 rm -rf dist && mkdir -p "$OUT/plib/vendor/core"
 
 cp meta.xml "$OUT/"
-cp -r htdocs plib sbin "$OUT/"
+cp -r htdocs plib sbin _meta "$OUT/"
 
 git -C "$CORE_REPO" archive "$CORE_REF" src VERSION locales templates/cpanel templates/parts pages/cpanel/assets | tar -x -C "$OUT/plib/vendor/core"
 # src/Whm stays: the overview numbers and the settings checks are the same for Plesk's administrator pages
