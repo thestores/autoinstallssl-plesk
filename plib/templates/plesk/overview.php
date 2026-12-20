@@ -12,11 +12,23 @@
  * @var bool $scheduled  the task is in Plesk's scheduler
  * @var bool $sandbox
  * @var string $version
+ * @var string $find  what the list is searched for ('' = everything)
+ * @var int $found  rows after the filters, on all pages
+ * @var int $pageNo
+ * @var int $pageCount
+ * @var string $newer  a released version newer than the installed one, '' = none
  * @var bool $readOnly  a reseller's view: own and own customers' certificates, nothing to start or change
  */
 $readOnly = $readOnly ?? false;
 use SslPlugin\View\View;
 
+$find = $find ?? '';
+// a link to this list that keeps the filter, the search and (when asked) the page
+$link = static function (array $change = []) use ($self, $attention, $find): string {
+    $query = array_filter(['show' => $attention ? 'attention' : '', 'q' => $find] + $change, static fn ($v): bool => $v !== '' && $v !== null && $v !== 1);
+
+    return $self . ($query !== [] ? '?' . http_build_query($query) : '');
+};
 $ago = static function (int $time): string {
     $seconds = max(0, time() - $time);
 
@@ -55,6 +67,9 @@ $ago = static function (int $time): string {
 <?php if ($flash !== null): ?>
 <?= $this->part('notice', $flash) ?>
 <?php endif; ?>
+<?php if (($newer ?? '') !== ''): ?>
+<?= $this->part('notice', ['tone' => 'info', 'title' => 'Version ' . $newer . ' is available', 'text' => 'You have ' . $version . '. See what is new and install it on the Updates page.']) ?>
+<?php endif; ?>
 <?php if ($sandbox): ?>
 <?= $this->part('notice', ['tone' => 'warning', 'title' => 'Test mode is on', 'text' => 'Tokens are checked against the test environment and certificates are not trusted by browsers. Switch it off in Settings before customers use the extension.']) ?>
 <?php endif; ?>
@@ -83,14 +98,29 @@ $ago = static function (int $time): string {
 </div>
 <?php else: ?>
 <div class="sp-row sp-log-filter" role="group" aria-label="Show">
-    <a class="sp-btn<?= !$attention ? ' sp-btn--primary' : '' ?>" href="<?= $e($self) ?>"<?= !$attention ? ' aria-current="page"' : '' ?>>Everything</a>
-    <a class="sp-btn<?= $attention ? ' sp-btn--primary' : '' ?>" href="<?= $e($self . '?show=attention') ?>"<?= $attention ? ' aria-current="page"' : '' ?>>Needs attention</a>
+    <a class="sp-btn<?= !$attention ? ' sp-btn--primary' : '' ?>" href="<?= $e($self . ($find !== '' ? '?' . http_build_query(['q' => $find]) : '')) ?>"<?= !$attention ? ' aria-current="page"' : '' ?>>Everything</a>
+    <a class="sp-btn<?= $attention ? ' sp-btn--primary' : '' ?>" href="<?= $e($self . '?' . http_build_query(array_filter(['show' => 'attention', 'q' => $find]))) ?>"<?= $attention ? ' aria-current="page"' : '' ?>>Needs attention</a>
+    <form method="get" action="<?= $e($self) ?>" class="sp-row" role="search">
+<?php if ($attention): ?>
+        <input type="hidden" name="show" value="attention">
+<?php endif; ?>
+        <input class="sp-input" type="search" name="q" value="<?= $e($find) ?>" maxlength="100" placeholder="Customer or domain" aria-label="Find a customer or a domain">
+        <button class="sp-btn" type="submit">Find</button>
+<?php if ($find !== ''): ?>
+        <a class="sp-btn" href="<?= $e($self . ($attention ? '?show=attention' : '')) ?>">Show all</a>
+<?php endif; ?>
+    </form>
 </div>
 <?php if ($rows === []): ?>
 <div class="sp-card">
     <div class="sp-empty">
+<?php if ($find !== ''): ?>
+        <h2 class="sp-subtitle">Nothing found</h2>
+        <p class="sp-lead">No customer and no domain<?= $attention ? ' that needs attention' : '' ?> has &ldquo;<?= $e($find) ?>&rdquo; in its name.</p>
+<?php else: ?>
         <h2 class="sp-subtitle">Nothing needs attention</h2>
         <p class="sp-lead">No certificate has a problem and none ends within 30 days.</p>
+<?php endif; ?>
     </div>
 </div>
 <?php else: ?>
@@ -121,7 +151,7 @@ $ago = static function (int $time): string {
 <?php if (!$readOnly): ?>
             <div class="sp-list__problem sp-row">
 <?php if ($canCheck): ?>
-                <form method="post" action="<?= $e($self . ($attention ? '?show=attention' : '')) ?>">
+                <form method="post" action="<?= $e($link(['p' => $pageNo])) ?>">
                     <input type="hidden" name="<?= $e($guard::FIELD) ?>" value="<?= $e($guard->token('check')) ?>">
                     <input type="hidden" name="do" value="check">
                     <input type="hidden" name="account" value="<?= $e($row['account']) ?>">
@@ -135,6 +165,17 @@ $ago = static function (int $time): string {
 <?php endforeach; ?>
     </ul>
 </div>
+<?php if ($pageCount > 1 || $find !== ''): ?>
+<div class="sp-row sp-log-filter" role="navigation" aria-label="Pages">
+<?php if ($pageNo > 1): ?>
+    <a class="sp-btn" href="<?= $e($link(['p' => $pageNo - 1])) ?>">&larr; Previous</a>
+<?php endif; ?>
+    <span class="sp-small sp-muted"><?= (int)$found ?> <?= $found === 1 ? 'certificate' : 'certificates' ?><?= $pageCount > 1 ? ' &middot; page ' . (int)$pageNo . ' of ' . (int)$pageCount : '' ?></span>
+<?php if ($pageNo < $pageCount): ?>
+    <a class="sp-btn" href="<?= $e($link(['p' => $pageNo + 1])) ?>">Next &rarr;</a>
+<?php endif; ?>
+</div>
+<?php endif; ?>
 <?php endif; ?>
 <?php endif; ?>
 

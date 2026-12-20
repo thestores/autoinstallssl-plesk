@@ -44,4 +44,9 @@ return [
     'This entry has no certificate yet, so the website cannot use it.' => 'Cette entrée n\'a pas encore de certificat ; le site web ne peut donc pas l\'utiliser.',
     'This entry has no certificate yet.' => 'Cette entrée n\'a pas encore de certificat.',
     'The extension cannot write to its own folder.' => 'L\'extension ne peut pas écrire dans son propre dossier.',
+    'Mail (IMAP, POP3, SMTP) uses:' => 'La messagerie (IMAP, POP3, SMTP) utilise :',
+    'Webmail uses:' => 'Le webmail utilise :',
+    'this certificate' => 'ce certificat',
+    'the server\'s own certificate' => 'le certificat du serveur',
+    'another certificate' => 'un autre certificat',
 ];

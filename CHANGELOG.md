@@ -3,6 +3,12 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.34.0 – 2026-12-20
+- Overview: search by customer or domain, 50 rows per page, a note when a newer version is waiting.
+- The administrator is told in Plesk's notification list when a customer without a contact address could
+  not be sent an alert.
+- The certificate page says which certificate the domain's mail and webmail use.
+
 ## 0.33.0 – 2026-12-20
 - Languages: customer pages and mails in the customer's Plesk language. French is the first translation;
   other languages show English.

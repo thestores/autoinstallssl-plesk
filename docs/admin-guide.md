@@ -161,7 +161,7 @@ tool there cannot send both forms as one message.
 Each alert that went out also puts a message into **your** Plesk notification list (the bell), with a button
 to the *Needs attention* list. Plesk accepts only the administrator as a reader of that list, so customers
 and resellers get the e-mail and the notes on their pages only. A customer without a contact address in
-Plesk gets no alert, and you get no message for it either.
+Plesk gets no alert mail; you get a message in the list instead that says nobody was told by e-mail.
 
 ## Working beside Plesk's own SSL tools
 

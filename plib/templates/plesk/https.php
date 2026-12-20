@@ -7,12 +7,13 @@
  * @var string $self
  * @var \SslPlugin\Web\FormGuard $guard
  * @var string $id                 the certificate
- * @var array<int,array{id:int,name:string,redirect:bool,hsts:bool}> $sites
+ * @var array<int,array{id:int,name:string,redirect:bool,hsts:bool,mail?:string,webmail?:string}> $sites
  * @var bool $hstsAvailable        Plesk's SSL It! extension is there
  * @var bool $test                 a test certificate: browsers do not trust it, so HSTS is not offered
  * @var array{tone:string,title:string,text:string}|null $flash
  */
 $tr     = static fn (string $text): string => Modules_Sslautomation_Text::t($text);
+$uses   = static fn (string $which): string => $which === 'this' ? $tr('this certificate') : ($which === 'server' ? $tr('the server\'s own certificate') : $tr('another certificate'));
 $action = $self . '?' . http_build_query(['page' => 'view', 'id' => $id]);
 $form   = static function (int $site, string $what, bool $on, string $label, bool $primary = false) use ($e, $guard, $action): string {
     return '<form method="post" action="' . $e($action) . '">'
@@ -33,6 +34,9 @@ $form   = static function (int $site, string $what, bool $on, string $label, boo
         <div>
             <strong><?= $e($site['name']) ?></strong>
             <div class="sp-small sp-muted"><?= $e($tr('Redirect from HTTP to HTTPS:')) ?> <strong><?= $e($tr($site['redirect'] ? 'on' : 'off')) ?></strong><?php if ($hstsAvailable): ?> &middot; HSTS: <strong><?= $e($tr($site['hsts'] ? 'on' : 'off')) ?></strong><?php endif; ?></div>
+<?php if (($site['mail'] ?? '') !== '' || ($site['webmail'] ?? '') !== ''): ?>
+            <div class="sp-small sp-muted"><?php if (($site['mail'] ?? '') !== ''): ?><?= $e($tr('Mail (IMAP, POP3, SMTP) uses:')) ?> <strong><?= $e($uses($site['mail'])) ?></strong><?php endif; ?><?php if (($site['mail'] ?? '') !== '' && ($site['webmail'] ?? '') !== ''): ?> &middot; <?php endif; ?><?php if (($site['webmail'] ?? '') !== ''): ?><?= $e($tr('Webmail uses:')) ?> <strong><?= $e($uses($site['webmail'])) ?></strong><?php endif; ?></div>
+<?php endif; ?>
         </div>
         <div class="sp-row sp-https__buttons">
             <?= $form($site['id'], 'redirect', !$site['redirect'], $tr($site['redirect'] ? 'Switch the redirect off' : 'Redirect visitors to HTTPS'), !$site['redirect']) ?>

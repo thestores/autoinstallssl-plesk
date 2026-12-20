@@ -94,6 +94,7 @@ final class Modules_Sslautomation_Job
         try {
             $report = $job->run($checkSites);
             $panel->sites()->mailCatchUp();
+            self::nobodyToTell($client, $store, $config, $sites->contactEmail());
 
             return $report;
         } catch (Throwable $e) {
@@ -104,6 +105,53 @@ final class Modules_Sslautomation_Job
             @touch($store->directory() . '/' . self::MARK);
             Modules_Sslautomation_Text::use('en'); // the language is process-wide: the next owner starts in English
             Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
+        }
+    }
+
+    /**
+     * A customer with no contact address in Plesk (and none set on the Alerts page) gets no alert mail. The
+     * administrator is told in Plesk's notification list instead, once per occasion, so a problem does not wait
+     * unseen. Nothing here ever stops a run.
+     */
+    private static function nobodyToTell(pm_Client $client, AccountStore $store, \SslPlugin\Config $config, string $contact): void
+    {
+        try {
+            if (!$config->alertsOn()) {
+                return;
+            }
+            $data = $store->read();
+            // switched off by the customer, or somebody does get the mail (the customer or the provider's copy address)
+            if ($data->mailsOff || Alerts::recipients($data, $contact, $config->alertCopy())[0] !== '') {
+                return;
+            }
+            $file = $store->directory() . '/nobody-told.json';
+            $told = is_file($file) ? json_decode((string)@file_get_contents($file), true) : [];
+            $told = is_array($told) ? $told : [];
+            $now  = time();
+            $new  = 0;
+            Modules_Sslautomation_Text::use('en'); // the administrator's list is in English
+            foreach ($data->all() as $record) {
+                foreach (Alerts::due($record, $data, $now, $store->isFromAnotherServer($data)) as $key => $message) {
+                    $mark = $record->id . ':' . $key;
+                    if (isset($told[$mark]) || $new >= 5) {
+                        continue;
+                    }
+                    (new pm_Notification())->send(Modules_Sslautomation_Notice_Alert::ID, [
+                        'subject' => mb_substr(trim((string)preg_replace('/[<>&"\s]+/', ' ', self::ownerName(self::KEY . (int)$client->getId()) . ': ' . $message['subject'])), 0, 240),
+                        'text'    => 'This customer has no contact address in Plesk, so nobody was told by e-mail: '
+                            . mb_substr(trim((string)preg_replace('/\s+/', ' ', implode(' ', $message['lines']))), 0, 500),
+                    ]);
+                    $told[$mark] = $now;
+                    $new++;
+                }
+            }
+            if ($new > 0) {
+                // occasions older than a year are forgotten, so the file stays small
+                $told = array_filter($told, static fn ($at): bool => is_int($at) && $at > $now - 366 * 86400);
+                @file_put_contents($file, json_encode($told), LOCK_EX);
+            }
+        } catch (Throwable $e) {
+            pm_Log::warn('sslautomation: note for the administrator: ' . get_class($e) . ': ' . $e->getMessage());
         }
     }
 

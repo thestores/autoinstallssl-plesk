@@ -41,6 +41,9 @@ final class Modules_Sslautomation_AdminApp
      *                                          the reseller and the reseller's customers: then only the list is
      *                                          shown, limited to them, and nothing can be started or changed
      */
+    /** rows of the overview shown at once */
+    public const PER_PAGE = 50;
+
     public function __construct(
         private readonly FormGuard $guard,
         private readonly View $view,
@@ -137,7 +140,7 @@ final class Modules_Sslautomation_AdminApp
     {
         if ($this->only !== null) {
             // a reseller: the list and nothing else, whatever was asked for
-            return $this->overview('GET', ['show' => $query['show'] ?? ''], []);
+            return $this->overview('GET', ['show' => $query['show'] ?? '', 'q' => $query['q'] ?? '', 'p' => $query['p'] ?? ''], []);
         }
 
         return match ($query['page'] ?? '') {
@@ -192,6 +195,21 @@ final class Modules_Sslautomation_AdminApp
             'oldTest'  => $old === 'sandbox',
             'credentials' => Credentials::load($this->credentialsFile)->pair($old !== '' ? $old : 'production') !== null,
         ]);
+    }
+
+    /** A released version newer than this one, as the daily look found it; '' when there is none or for a reseller. */
+    private function newerVersion(): string
+    {
+        if ($this->updater === null || $this->only !== null) {
+            return '';
+        }
+        try {
+            $state = $this->updater->state();
+        } catch (\Throwable $e) {
+            return '';
+        }
+
+        return !empty($state['available']) && empty($state['running']) && is_string($state['latest'] ?? null) ? $state['latest'] : '';
     }
 
     /** @param array<string,mixed> $post */
@@ -288,8 +306,22 @@ final class Modules_Sslautomation_AdminApp
                 || $r['problem'] !== '' || ($r['days'] !== null && $r['days'] <= 30) || (($r['order_days'] ?? null) !== null && $r['order_days'] <= 30)));
         }
 
+        // a server with many customers: find by customer or domain name, and no more than PER_PAGE rows at once
+        $find = trim(mb_substr(is_string($query['q'] ?? null) ? $query['q'] : '', 0, 100));
+        if ($find !== '') {
+            $rows = array_values(array_filter($rows, static fn (array $r): bool => mb_stripos((string)$r['owner'], $find) !== false || mb_stripos((string)$r['name'], $find) !== false));
+        }
+        $found  = count($rows);
+        $pages  = max(1, (int)ceil($found / self::PER_PAGE));
+        $pageNo = min($pages, max(1, (int)(is_scalar($query['p'] ?? null) ? $query['p'] : 1)));
+        $rows   = array_slice($rows, ($pageNo - 1) * self::PER_PAGE, self::PER_PAGE);
+
         return $this->view->render('plesk/overview', [
             'flash'     => $flash,
+            'find'      => $find,
+            'found'     => $found,
+            'pageNo'    => $pageNo,
+            'pageCount' => $pages,
             'rows'      => $rows,
             'all'       => $all,
             'attention' => $attention,
@@ -301,6 +333,7 @@ final class Modules_Sslautomation_AdminApp
             'sandbox'   => $this->only === null && Settings::current($this->settingsFile)['environment'] === 'sandbox',
             'version'   => $this->version,
             'migration' => $this->migration && $this->only === null,
+            'newer'     => $this->newerVersion(),
         ]);
     }
 

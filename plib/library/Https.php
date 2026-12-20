@@ -21,14 +21,20 @@ final class Modules_Sslautomation_Https
     /**
      * The websites this certificate is for, with what is switched on now. Empty until the certificate is installed.
      *
-     * @return array<int,array{id:int,name:string,redirect:bool,hsts:bool}>
+     * 'mail' and 'webmail' say which certificate those services of the domain use: 'this', 'other', 'server'
+     * (the server's own) or '' when the domain has no such service.
+     *
+     * @return array<int,array{id:int,name:string,redirect:bool,hsts:bool,mail:string,webmail:string}>
      */
     public function sites(Record $record): array
     {
         if ($record->stage !== 'issued' || $record->installed === null) {
             return [];
         }
-        $out = [];
+        $out   = [];
+        $entry = (int)($record->installed['key_id'] ?? 0);
+        $store = new Modules_Sslautomation_Repository($this->guard);
+        $which = static fn (?int $bound): string => $bound === null ? '' : ($bound === 0 ? 'server' : ($bound === $entry ? 'this' : 'other'));
         foreach ($record->names as $name) {
             $site = $this->domains->domainFor((string)$name);
             if ($site === null || !$site->hasHosting() || isset($out[(int)$site->getId()])) {
@@ -36,6 +42,11 @@ final class Modules_Sslautomation_Https
             }
             $id       = (int)$site->getId();
             $out[$id] = ['id' => $id, 'name' => (string)$site->getName()] + $this->state($id);
+            try {
+                $out[$id] += ['mail' => $which($store->mailBound($site)), 'webmail' => $which($store->webmailBound($site))];
+            } catch (Throwable $e) {
+                $out[$id] += ['mail' => '', 'webmail' => '']; // the line is left out, the switches still work
+            }
         }
 
         return array_values($out);
