@@ -154,6 +154,10 @@ Customers get an e-mail when validation is stuck, something failed, the order be
 soon, or a DNS proof was changed to an approval e-mail. Mails are sent from the server administrator's
 address as set in Plesk.
 
+On Plesk for Linux the mail is a designed (HTML) card with your brand name or logo, with the plain text
+beside it for mail programs that show no HTML. On Plesk for Windows the mail is plain text: Plesk's own mail
+tool there cannot send both forms as one message.
+
 Each alert that went out also puts a message into **your** Plesk notification list (the bell), with a button
 to the *Needs attention* list. Plesk accepts only the administrator as a reader of that list, so customers
 and resellers get the e-mail and the notes on their pages only. A customer without a contact address in

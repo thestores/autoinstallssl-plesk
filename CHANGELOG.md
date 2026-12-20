@@ -3,6 +3,11 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.32.0 – 2026-12-20
+- Alert e-mails are designed (HTML, with the plain text beside it) on Plesk for Linux. Plesk for Windows keeps
+  plain text.
+- Shared core moved to its main line: prices are left out of every log, smaller fixes.
+
 ## 0.31.1 – 2026-12-19
 - Fix: after a removed customer or website is restored from a backup, the orders find their private keys again
   (Plesk gives the restored storage entries new numbers).

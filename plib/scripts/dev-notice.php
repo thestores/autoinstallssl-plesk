@@ -29,3 +29,17 @@ if (($argv[3] ?? '') === 'alert') {
     );
     echo 'alert sent: ' . json_encode($mailer->send((string)($argv[4] ?? 'postmaster@t1.plesk.ggssl.com'), 'Test: "shop" & <more> ends in 5 days', "Hello,\n\nthe order for your certificate ends in 5 days.\nRenew it on the SSL Certificates page.\n")) . "\n";
 }
+
+// the designed mail, built as the alerts build it: logo and colour from the settings, the plain text beside it
+if (($argv[3] ?? '') === 'html') {
+    $config = Modules_Sslautomation_Core::config();
+    $logo   = $config->logoImage();
+    $lines  = ['Hello,', 'the order for your certificate "shop" & <more> ends in 5 days.', 'Renew it on the SSL Certificates page.'];
+    $html   = \SslPlugin\Alert\HtmlBody::render('Test: a certificate ends in 5 days', $lines, 'This is a test message from the SSL extension.', $config->brandName(), $config->accentColour(), $logo !== null);
+    $mailer = new Modules_Sslautomation_NoticeMailer(
+        Modules_Sslautomation_Job::mailer(),
+        Modules_Sslautomation_Job::ownerName('c' . (int)$client->getId()),
+    );
+    echo 'logo: ' . ($logo !== null ? $logo['type'] . ', ' . strlen($logo['bytes']) . ' bytes' : 'none') . "\n";
+    echo 'html alert sent: ' . json_encode($mailer->sendHtml((string)($argv[4] ?? 'postmaster@t1.plesk.ggssl.com'), 'Test: a certificate ends in 5 days', implode("\n\n", $lines), $html, [], $logo !== null ? [\SslPlugin\Alert\HtmlBody::LOGO_ID => $logo] : [])) . "\n";
+}

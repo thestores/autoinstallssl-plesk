@@ -9,6 +9,9 @@ use SslPlugin\Alert\SendmailMailer;
  * Alert mail on Plesk for Windows, where there is no sendmail: the mail is handed to Plesk's own mail tool
  * (plesk_sendmail.exe), which sends it through the mail server set up in Plesk, as Plesk's own messages go.
  * The tool takes one recipient per call, so every copy is a mail of its own.
+ *
+ * Plain text only, on purpose: the tool can take an HTML text too, but it puts the two side by side (multipart/mixed)
+ * instead of as two forms of one message, so a mail program shows the text twice or the HTML as an attached file.
  */
 final class Modules_Sslautomation_WindowsMailer implements Mailer
 {
