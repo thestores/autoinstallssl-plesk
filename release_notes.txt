@@ -1,3 +1,26 @@
+4.0.0 (2026-12-20)
+Development version: not for production servers, not public.
+
+- Version numbers continue from AutoInstall SSL 3.x: 4.0.0 is the version a server with 3.x is updated to.
+  The code is new; the package has the same extension ID, so Plesk installs it as an update of 3.x.
+- Update from 3.x: an order whose replacement 3.x had asked for and not installed yet is no longer left
+  aside. It is looked at every hour; when its certificate is issued it is installed on the website and the
+  order is moved. The private key comes from Plesk's storage or, when 3.x kept it only in its own table,
+  from that copy.
+- Certificate page: the note about a name missing from the certificate now says that the address does not
+  point to any server (no A, AAAA or CNAME record), so the certificate authority could not check it. It no
+  longer says "no DNS record", which read like a validation record. French updated.
+- Guide: 3.x ran on Plesk 17.0 and later, this version needs Plesk Obsidian 18.0.60; on an older Plesk the
+  package is refused and 3.x stays.
+- The source now lives in github.com/thestores/autoinstallssl-plesk.
+- Tried on Linux: 3.7.2 put back in place, a test order placed and installed by 3.7.2 itself, then updated
+  to this version: the two tasks of 3.x were replaced, the background job moved the order, the certificate
+  stayed, the key copy of 3.x was removed. A waiting replacement was installed from Plesk's storage and from
+  the copy in the 3.x table (prepared rows). The www address of the test order got its A record and Replace
+  now gave a certificate with both names.
+- Not tried: the update on Windows; upload of the package in the Plesk interface; a replacement that 3.x
+  itself asked for through its own task; Plesk older than 18.0.82.
+
 0.37.0 (2026-12-20)
 Development version: not for production servers, not public.
 
