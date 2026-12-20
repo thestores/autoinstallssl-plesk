@@ -69,6 +69,8 @@ final class Modules_Sslautomation_Job
      */
     public static function runFor(pm_Client $client, bool $checkSites = false): array
     {
+        // mails and notes to a customer are written in the language that customer has chosen in Plesk
+        Modules_Sslautomation_Text::forClient($client);
         $config = Modules_Sslautomation_Core::config();
         $store  = new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current());
         $panel  = new Modules_Sslautomation_Panel(new Modules_Sslautomation_Guard($client, false), (string)$client->getProperty('email'));
@@ -100,6 +102,7 @@ final class Modules_Sslautomation_Job
             throw $e;
         } finally {
             @touch($store->directory() . '/' . self::MARK);
+            Modules_Sslautomation_Text::use('en'); // the language is process-wide: the next owner starts in English
             Modules_Sslautomation_Core::collectLog((int)$client->getId(), $log);
         }
     }

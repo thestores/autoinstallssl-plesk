@@ -25,7 +25,9 @@ class IndexController extends pm_Controller_Action
     {
         parent::init();
         Modules_Sslautomation_Core::boot();
-        $this->view->pageTitle = 'SSL Certificates';
+        // the customer pages speak the language the signed-in user has chosen in Plesk, where there is a translation
+        Modules_Sslautomation_Text::forSession();
+        $this->view->pageTitle = Modules_Sslautomation_Text::t('SSL Certificates');
     }
 
     public function indexAction()
@@ -41,7 +43,7 @@ class IndexController extends pm_Controller_Action
             $limits = new Modules_Sslautomation_Guard($client);
             if (!$limits->allowed()) {
                 // the hosting plan does not include the extension (or there is no website in it yet)
-                $this->show($view->render('cpanel/problem', ['title' => 'Not available', 'text' => 'SSL certificates are not part of your hosting plan, or there is no website in it yet.', 'code' => 'PLAN']), $config);
+                $this->show($view->render('cpanel/problem', ['title' => Modules_Sslautomation_Text::t('Not available'), 'text' => Modules_Sslautomation_Text::t('SSL certificates are not part of your hosting plan, or there is no website in it yet.'), 'code' => 'PLAN']), $config);
 
                 return;
             }
@@ -101,7 +103,7 @@ class IndexController extends pm_Controller_Action
             // never a blank page or a PHP error for the customer; the detail goes to Plesk's log
             pm_Log::err('sslautomation: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             $log?->note('error', 'A page could not be shown (' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine() . ')');
-            $content = $view->render('cpanel/problem', ['title' => 'Something went wrong', 'text' => 'The page could not be shown.', 'code' => 'PAGE']);
+            $content = $view->render('cpanel/problem', ['title' => Modules_Sslautomation_Text::t('Something went wrong'), 'text' => Modules_Sslautomation_Text::t('The page could not be shown.'), 'code' => 'PAGE']);
         }
 
         $this->show($content, $config);
@@ -139,23 +141,23 @@ class IndexController extends pm_Controller_Action
         $what = ($post['what'] ?? '') === 'hsts' ? 'hsts' : 'redirect';
         $on   = ($post['to'] ?? '') === 'on';
         if ($record === null || !$guard->accepts('https', 'POST', $post)) {
-            return ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'The page was open for too long. Please try again.'];
+            return ['tone' => 'warning', 'title' => Modules_Sslautomation_Text::t('Nothing was changed'), 'text' => Modules_Sslautomation_Text::t('The page was open for too long. Please try again.')];
         }
         if ($what === 'hsts' && $on && $record->environment !== 'production') {
-            return ['tone' => 'warning', 'title' => 'Nothing was changed', 'text' => 'HSTS cannot be switched on for a test certificate: browsers do not trust it and would lock visitors out.'];
+            return ['tone' => 'warning', 'title' => Modules_Sslautomation_Text::t('Nothing was changed'), 'text' => Modules_Sslautomation_Text::t('HSTS cannot be switched on for a test certificate: browsers do not trust it and would lock visitors out.')];
         }
         try {
             $name = $https->set($record, (int)($post['site'] ?? 0), $what, $on);
         } catch (Throwable $e) {
             pm_Log::err('sslautomation: https switch: ' . get_class($e) . ': ' . $e->getMessage());
 
-            return ['tone' => 'danger', 'title' => 'Plesk did not make the change', 'text' => 'Try it in the website\'s own settings in Plesk (Hosting, or SSL/TLS Certificates), or ask your hosting provider.'];
+            return ['tone' => 'danger', 'title' => Modules_Sslautomation_Text::t('Plesk did not make the change'), 'text' => Modules_Sslautomation_Text::t('Try it in the website\'s own settings in Plesk (Hosting, or SSL/TLS Certificates), or ask your hosting provider.')];
         }
         $text = $what === 'hsts'
-            ? ($on ? 'Browsers that visit ' . $name . ' now remember for six months to use HTTPS only.' : 'HSTS is off for ' . $name . '. A browser that already remembered it learns that on its next visit.')
-            : ($on ? 'Visitors who open http://' . $name . ' are sent to https:// now.' : $name . ' can be opened over http:// again.');
+            ? (Modules_Sslautomation_Text::t($on ? 'Browsers that visit {name} now remember for six months to use HTTPS only.' : 'HSTS is off for {name}. A browser that already remembered it learns that on its next visit.', ['name' => $name]))
+            : (Modules_Sslautomation_Text::t($on ? 'Visitors who open http://{name} are sent to https:// now.' : '{name} can be opened over http:// again.', ['name' => $name]));
 
-        return ['tone' => 'success', 'title' => $what === 'hsts' ? ($on ? 'HSTS is on' : 'HSTS is off') : ($on ? 'The redirect is on' : 'The redirect is off'), 'text' => $text];
+        return ['tone' => 'success', 'title' => Modules_Sslautomation_Text::t($what === 'hsts' ? ($on ? 'HSTS is on' : 'HSTS is off') : ($on ? 'The redirect is on' : 'The redirect is off')), 'text' => $text];
     }
 
     private function show(string $content, Config $config): void

@@ -69,9 +69,8 @@ final class Modules_Sslautomation_Sites implements \SslPlugin\Panel\Sites
         }
 
         return [[
-            'title' => '"Keep websites secured" is switched on in Plesk',
-            'text'  => 'It is a feature of Plesk (SSL It!) for ' . implode(', ', array_unique($on)) . '. While this certificate is valid it is left alone.'
-                . " Should it run out or be removed, Plesk may put a free certificate from Let's Encrypt on the website; this page then shows that and lets you put this one back.",
+            'title' => Modules_Sslautomation_Text::t('"Keep websites secured" is switched on in Plesk'),
+            'text'  => Modules_Sslautomation_Text::t('It is a feature of Plesk (SSL It!) for {names}. While this certificate is valid it is left alone. Should it run out or be removed, Plesk may put a free certificate from Let\'s Encrypt on the website; this page then shows that and lets you put this one back.', ['names' => implode(', ', array_unique($on))]),
         ]];
     }
 
@@ -79,11 +78,11 @@ final class Modules_Sslautomation_Sites implements \SslPlugin\Panel\Sites
     {
         $site = $this->domains->domainFor($domain);
         if ($site === null) {
-            throw new Modules_Sslautomation_PleskException('This domain is not one of your websites.');
+            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('This domain is not one of your websites.'));
         }
         $public = Modules_Sslautomation_Keys::publicPart($key);
         if ($public === '') {
-            throw new Modules_Sslautomation_PleskException('The private key of this certificate could not be read.');
+            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('The private key of this certificate could not be read.'));
         }
         $print = CertBundle::fingerprintOf($certificate);
 

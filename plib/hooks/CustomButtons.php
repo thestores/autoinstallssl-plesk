@@ -12,9 +12,20 @@ class Modules_Sslautomation_CustomButtons extends pm_Hook_CustomButtons
 {
     public function getButtons()
     {
+        $title = 'SSL Certificates';
+        $about = 'Order, install and renew SSL certificates with a certificate token.';
+        try {
+            // the button speaks the language of whoever is signed in, like the pages behind it
+            Modules_Sslautomation_Core::boot();
+            Modules_Sslautomation_Text::forSession();
+            $title = Modules_Sslautomation_Text::t('SSL Certificates');
+            $about = Modules_Sslautomation_Text::t('Order, install and renew SSL certificates with a certificate token.');
+        } catch (Throwable $e) {
+            // English
+        }
         $button = [
-            'title'       => 'SSL Certificates',
-            'description' => 'Order, install and renew SSL certificates with a certificate token.',
+            'title'       => $title,
+            'description' => $about,
             'icon'        => pm_Context::getBaseUrl() . 'images/button.svg',
             'link'        => pm_Context::getActionUrl('index', 'index'),
         ];

@@ -29,11 +29,11 @@ final class Modules_Sslautomation_ProofFiles implements \SslPlugin\Panel\ProofFi
     public function place(string $websiteFolder, string $fileName, string $content): string
     {
         if (!ProofNames::safeName($fileName)) {
-            throw new ProofException('The certificate authority gave a file name the plugin does not accept.');
+            throw new ProofException(Modules_Sslautomation_Text::t('The certificate authority gave a file name the plugin does not accept.'));
         }
         $domain = $this->domains->domainOfPath($websiteFolder);
         if ($domain === null || rtrim((string)$domain->getDocumentRoot(), '/') !== rtrim($websiteFolder, '/')) {
-            throw new ProofException('The folder of this website could not be found.');
+            throw new ProofException(Modules_Sslautomation_Text::t('The folder of this website could not be found.'));
         }
         $folder = rtrim($websiteFolder, '/') . '/' . ProofNames::FOLDER;
         $path   = $folder . '/' . $fileName;
@@ -46,7 +46,7 @@ final class Modules_Sslautomation_ProofFiles implements \SslPlugin\Panel\ProofFi
                 $files->filePutContents($path, $content);
             }
         } catch (\Throwable $e) {
-            throw new ProofException('The validation file could not be written to the website folder (is the disk full or the folder read-only?).');
+            throw new ProofException(Modules_Sslautomation_Text::t('The validation file could not be written to the website folder (is the disk full or the folder read-only?).'));
         }
         if (is_dir(self::SHARED_ROOT)) {
             try {

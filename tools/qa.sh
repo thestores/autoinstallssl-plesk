@@ -13,6 +13,8 @@ WHAT="${1:-all}"
 S() { ssh -i "$KEY" -o BatchMode=yes -o LogLevel=ERROR "$HOST" "$@"; }
 
 bash tools/build.sh
+# every text of this extension's own customer pages has its translation (the shared pages are checked by the core's tests)
+python tools/i18n-check.py dist/build/plib/vendor/core/locales
 tar -czf - -C dist/build . | S "rm -rf $DIR && mkdir -p $DIR && tar -xzf - -C $DIR"
 
 if [ "$WHAT" = lint ] || [ "$WHAT" = all ]; then

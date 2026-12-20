@@ -253,6 +253,12 @@ Once nothing is left to move, remove AutoInstall SSL in Extensions. Its certific
 - Each customer's list: `owners/<client ID>/.sslautomation/` in that folder.
 - Private keys and certificates: Plesk's certificate storage of the website.
 
+## Languages
+
+The customer pages follow the language the signed-in user has chosen in Plesk; mails to a customer use the
+language of that customer. French is translated; any other language shows English. Your own pages (overview,
+settings, logs, updates) and the reseller's overview are in English.
+
 ## Known limits
 
 - Plesk backups carry the extension's data: a customer's backup the customer's certificate list, a

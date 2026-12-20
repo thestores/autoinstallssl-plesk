@@ -3,6 +3,10 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.33.0 – 2026-12-20
+- Languages: customer pages and mails in the customer's Plesk language. French is the first translation;
+  other languages show English.
+
 ## 0.32.0 – 2026-12-20
 - Alert e-mails are designed (HTML, with the plain text beside it) on Plesk for Linux. Plesk for Windows keeps
   plain text.

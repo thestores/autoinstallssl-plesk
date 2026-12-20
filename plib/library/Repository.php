@@ -109,7 +109,7 @@ final class Modules_Sslautomation_Repository
                 return $entry;
             }
         }
-        throw new Modules_Sslautomation_PleskException('Plesk did not keep the new private key.');
+        throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('Plesk did not keep the new private key.'));
     }
 
     /** Puts the issued certificate next to the key of an existing entry. */
@@ -139,12 +139,12 @@ final class Modules_Sslautomation_Repository
     {
         $this->own($domain);
         if ($entry['certificate'] === '') {
-            throw new Modules_Sslautomation_PleskException('This entry has no certificate yet, so the website cannot use it.');
+            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('This entry has no certificate yet, so the website cannot use it.'));
         }
         try {
             pm_ApiCli::call('site', ['--update', $domain->getName(), '-ssl', 'true', '-certificate-name', $entry['name']]);
         } catch (pm_Exception $e) {
-            throw new Modules_Sslautomation_PleskException('Plesk could not put the certificate on the website. ' . self::reason($e));
+            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('Plesk could not put the certificate on the website.') . ' ' . self::reason($e));
         }
     }
 
@@ -207,12 +207,12 @@ final class Modules_Sslautomation_Repository
     {
         $this->own($domain);
         if ($entry['certificate'] === '') {
-            throw new Modules_Sslautomation_PleskException('This entry has no certificate yet.');
+            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('This entry has no certificate yet.'));
         }
         try {
             pm_ApiCli::call('domain_pref', ['--update', $domain->getName(), $webmail ? '-webmail_certificate' : '-mail_certificate', $entry['name']]);
         } catch (pm_Exception $e) {
-            throw new Modules_Sslautomation_PleskException('Plesk could not put the certificate on ' . ($webmail ? 'webmail' : 'mail') . '. ' . self::reason($e));
+            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t($webmail ? 'Plesk could not put the certificate on webmail.' : 'Plesk could not put the certificate on mail.') . ' ' . self::reason($e));
         }
     }
 
@@ -221,7 +221,7 @@ final class Modules_Sslautomation_Repository
         $this->own($domain);
         $folder = rtrim(pm_Context::getVarDir(), '/') . '/tmp';
         if (!is_dir($folder) && !@mkdir($folder, 0700, true) && !is_dir($folder)) {
-            throw new Modules_Sslautomation_PleskException('The extension cannot write to its own folder.');
+            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('The extension cannot write to its own folder.'));
         }
         $files = [];
         $put   = static function (string $content) use ($folder, &$files): string {
@@ -230,7 +230,7 @@ final class Modules_Sslautomation_Repository
             $ok   = @file_put_contents($file, rtrim($content) . "\n", LOCK_EX);
             umask($old);
             if ($ok === false) {
-                throw new Modules_Sslautomation_PleskException('The extension cannot write to its own folder.');
+                throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('The extension cannot write to its own folder.'));
             }
 
             return $files[] = $file;
@@ -248,7 +248,7 @@ final class Modules_Sslautomation_Repository
             }
             pm_ApiCli::call('certificate', $arguments);
         } catch (pm_Exception $e) {
-            throw new Modules_Sslautomation_PleskException('Plesk did not accept the certificate data. ' . self::reason($e));
+            throw new Modules_Sslautomation_PleskException(Modules_Sslautomation_Text::t('Plesk did not accept the certificate data.') . ' ' . self::reason($e));
         } finally {
             foreach ($files as $file) {
                 @unlink($file); // the key was on disk for the length of one call, readable by Plesk only
