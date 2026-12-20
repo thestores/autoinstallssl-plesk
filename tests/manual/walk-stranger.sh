@@ -27,7 +27,9 @@ rows() { tr '\n' ' ' < "$1" | sed 's/page=view&amp;id=/\n@/g' | grep '^@' | sed 
 VLIST="$(rows "$B" | md5sum | cut -c1-32)"
 # the newest entries of the activity page, the regular reads of a waiting order left out (the page shows a
 # limited number of entries, so counting them does not work)
-acts() { tr '\n' ' ' < "$1" | sed 's/sp-log__time/\n@/g' | grep '^@' | grep -v 'Checked the order\|white-space' | head -3 | cut -c1-60 | md5sum | cut -c1-32; }
+# Compared as a set: an entry that is there afterwards and was not there before is new. Old entries that
+# leave the page because the victim's own reads filled it do not count.
+acts() { tr '\n' ' ' < "$1" | sed 's/sp-log__time/\n@/g' | grep '^@' | grep -v 'Checked the order\|white-space' | sed -e 's/<[^>]*>/ /g' | tr -s ' ' | cut -c1-160 | sort -u; }
 curl -sk -b "$JV" -c "$JV" -o "$O" "$P?page=activity"; VACT="$(acts "$O")"
 curl -sk -b "$JS" -c "$JS" -o "$O" "$P"
 SIDS="$(ids "$O")"; SNAMES="$(names "$O")"; PT="$(plesk_token "$O")"
@@ -130,7 +132,8 @@ C=$(curl -sk -o "$O" -w '%{http_code}' -d "do=run" "$A"); ok "$(grep -q 'started
 curl -sk -b "$JV" -c "$JV" -o "$B" "$P"
 ok "$([ "$VLIST" = "$(rows "$B" | md5sum | cut -c1-32)" ] && echo 1 || echo 0)" "the victim's list of certificates reads the same as before"
 curl -sk -b "$JV" -c "$JV" -o "$O" "$P?page=activity"
-ok "$([ "$VACT" = "$(acts "$O")" ] && echo 1 || echo 0)" "the victim's activity shows no new entry (regular reads of a waiting order aside)"
+NEWACT="$(comm -13 <(echo "$VACT") <(acts "$O") | grep -c .)"
+ok "$([ "$NEWACT" = 0 ] && echo 1 || echo 0)" "the victim's activity shows no new entry (regular reads of a waiting order aside)"
 # the administrator's way into a customer's list (/as/<Plesk ID>) is the administrator's alone
 VID=$(plesk db -Ne "select id from clients where login='$V'" 2>/dev/null | head -1)
 BAD=""
