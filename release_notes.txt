@@ -1,3 +1,21 @@
+0.35.0 (2026-12-20)
+Development version: not for production servers, not public.
+
+- The administrator can open a customer's (or reseller's) certificate list and work there in the customer's
+  name: "Certificate list of ..." above the certificate pages, and "Open this customer's list" on every row
+  of the overview. What is ordered there belongs to the customer: it is on the customer's list, the customer
+  sees and manages it, alert e-mails go to the customer. The hosting plan's switch does not stop the
+  administrator there.
+- The administrator's own list now offers only the administrator's own websites for a new order. Certificates
+  already on that list for a customer's website stay there and keep working (renewal, reissue, install).
+- Only the administrator has this way in. A customer or reseller who types the address gets their own list;
+  the stranger test checks it (25 checks per pair, 4 pairs, 0 failed).
+- Includes everything of 0.34.0 (overview search and pages, new-version note, note for the administrator when
+  a customer has no contact address, mail line on the certificate page); 0.34.0 was not signed.
+- Tried on Linux: an order placed by the administrator in a test customer's list (token to "In progress",
+  proof files in place), seen in the customer's own session and not in the administrator's list; the
+  administrator's own list offers no customer website. Not tried on Windows beyond install and self-check.
+
 0.34.0 (2026-12-20)
 Development version: not for production servers, not public.
 
