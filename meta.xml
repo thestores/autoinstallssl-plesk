@@ -8,5 +8,5 @@
     <release>1</release>
     <vendor>GoGetSSL</vendor>
     <url>https://autoinstallssl.com/</url>
-    <plesk_min_version>18.0.60</plesk_min_version>
+    <plesk_min_version>18.0.53</plesk_min_version>
 </module>

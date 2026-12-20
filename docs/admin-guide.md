@@ -14,7 +14,7 @@ server; they are kept in Plesk's own certificate storage of the website.
 
 ## Requirements
 
-- Plesk Obsidian 18.0.60 or newer, on Linux or Windows (tried on 18.0.82, AlmaLinux 9, and 18.0.83, Windows Server 2022). The extension runs on the PHP built into Plesk; the PHP version of a website does not matter.
+- Plesk Obsidian 18.0.53 or newer (the first release whose own PHP is 8.2; older ones run PHP 8.0, which the code cannot run on), on Linux or Windows (tried on 18.0.82, AlmaLinux 9, and 18.0.83, Windows Server 2022). The extension runs on the PHP built into Plesk; the PHP version of a website does not matter.
 - Outgoing HTTPS from the server to the certificate service.
 - Plesk's scheduler (it runs the background job every ten minutes and the daily look for an update).
 - For updates from inside Plesk: outgoing HTTPS to ggssl.com.
@@ -227,7 +227,7 @@ This version has the extension ID of the earlier version 3.x (`autoinstallssl`),
 server that runs 3.x puts this version **in its place**: Plesk treats it as an update. Version numbers continue
 from 3.x, so the first version of this line is 4.0.0.
 
-Version 3.x ran on Plesk 17.0 and later; this version needs Plesk Obsidian 18.0.60. On an older Plesk the package
+Version 3.x ran on Plesk 17.0 and later; this version needs Plesk Obsidian 18.0.53. On an older Plesk the package
 is refused and 3.x stays as it is: update Plesk first.
 
 What the install does on such a server:
