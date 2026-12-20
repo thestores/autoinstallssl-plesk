@@ -259,6 +259,11 @@ The customer pages follow the language the signed-in user has chosen in Plesk; m
 language of that customer. French is translated; any other language shows English. Your own pages (overview,
 settings, logs, updates) and the reseller's overview are in English.
 
+A user can only choose a language your Plesk licence allows: with a licence without language packs Plesk
+offers English alone, and the pages stay in English. The French pages were read on the test servers with the
+language set by hand, because their licence has no language packs; a French Plesk session itself was not
+seen. A note an order got earlier stays in the language it was written in.
+
 ## Known limits
 
 - Plesk backups carry the extension's data: a customer's backup the customer's certificate list, a
