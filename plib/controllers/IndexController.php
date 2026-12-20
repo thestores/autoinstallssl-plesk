@@ -250,7 +250,7 @@ class IndexController extends pm_Controller_Action
             'tone'  => 'warning',
             'title' => Modules_Autoinstallssl_Text::t('Not in this certificate: {names}', ['names' => $names]),
             'text'  => $noDns
-                ? Modules_Autoinstallssl_Text::t('The certificate authority issued the certificate without it, because it has no DNS record. Visitors who open that address get a browser warning. If you use the address, add its DNS record and then use Replace now below to get a certificate that has it.')
+                ? Modules_Autoinstallssl_Text::t('The certificate authority could not check this address, because it does not point to any server (it has no A, AAAA or CNAME record), so the certificate was issued without it. Visitors who open that address get a browser warning. If you use the address, point it to this server and then use Replace now below to get a certificate that has it.')
                 : Modules_Autoinstallssl_Text::t('The certificate authority issued the certificate without it. Visitors who open that address get a browser warning. Use Replace now below to ask for a certificate that has it.'),
         ];
     }

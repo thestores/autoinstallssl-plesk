@@ -218,7 +218,11 @@ the DNS check, wildcards, the www and webmail names, Plesk for Windows.
 ## Moving from AutoInstall SSL 3.x
 
 This version has the extension ID of the earlier version 3.x (`autoinstallssl`), so installing the package on a
-server that runs 3.x puts this version **in its place**: Plesk treats it as an update.
+server that runs 3.x puts this version **in its place**: Plesk treats it as an update. Version numbers continue
+from 3.x, so the first version of this line is 4.0.0.
+
+Version 3.x ran on Plesk 17.0 and later; this version needs Plesk Obsidian 18.0.60. On an older Plesk the package
+is refused and 3.x stays as it is: update Plesk first.
 
 What the install does on such a server:
 
@@ -255,8 +259,9 @@ An order that was refused is tried again once a day.
 | Ready to move, "read from the order" | 3.x has no usable token for the order (it was found by its sync script and never given one). The token is read from the order itself, by its order number, with your reseller API credentials, and then passes the same checks as a saved one. Only an order of your own reseller account can be read. |
 | No token / Token unreadable | 3.x has neither a usable token nor an order number. The customer adds the token on the AutoInstall SSL page. |
 | Domain gone | The domain is not on this server any more; skipped. |
-| Waiting for its certificate (shown after a try) | The order has no certificate yet, for example because 3.x had just asked for a replacement. It is tried again once a day. |
-| Website uses another certificate (shown after a try) | The website does not use this order's current certificate: a newer order of the same domain is on it, the customer put another certificate there, 3.x had received a new certificate and not installed it yet, or it has none. Nothing is changed, so an older order can never put itself back over a newer one. If the order should protect the website, the customer adds its token on the AutoInstall SSL page. |
+| Waiting for its certificate (shown after a try) | The order has no certificate yet. It is tried again once a day. |
+| The earlier version asked for a new certificate (shown after a try) | 3.x had asked for a replacement of this order and was waiting to install it. The order is looked at every hour; when the certificate is issued, it is installed on the website (with the private key from Plesk's storage, or the copy 3.x kept in its own table) and the order is moved. |
+| Website uses another certificate (shown after a try) | The website does not use this order's current certificate: a newer order of the same domain is on it, the customer put another certificate there, or it has none. Nothing is changed, so an older order can never put itself back over a newer one. If the order should protect the website, the customer adds its token on the AutoInstall SSL page. |
 | Replaced earlier / Ended | Nothing to move. |
 
 From the command line: `plesk bin extension --exec autoinstallssl migrate.php list | run [ROW]`.

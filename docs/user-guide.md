@@ -88,5 +88,6 @@ e-mail, or the order behind a certificate ends soon. They go to the contact addr
 ## A name is missing from the certificate
 
 When the page of a certificate says **Not in this certificate**, the certificate authority issued the
-certificate without that address. The usual reason is a `www.` address that has no DNS record. If you use the
-address, add its DNS record and press **Replace now** on the same page.
+certificate without that address. The usual reason is a `www.` address that does not point to any server (it
+has no A, AAAA or CNAME record), so the certificate authority could not check it. If you use the address, point
+it to this server and press **Replace now** on the same page.

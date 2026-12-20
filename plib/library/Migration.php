@@ -130,7 +130,7 @@ final class Modules_Autoinstallssl_Migration
     /**
      * Every 3.x order with what would happen to it. No call leaves the server for this.
      *
-     * @return array<int,array{id:int,order:string,domain:string,plan:string,owner:string,owner_id:int,expires:string,note:string}>
+     * @return array<int,array{id:int,order:string,domain:string,plan:string,owner:string,owner_id:int,expires:string,note:string,waits:bool}>
      *         plan: ready | moved | replaced | ended | no_token | bad_token | gone
      */
     public static function rows(): array
@@ -167,6 +167,8 @@ final class Modules_Autoinstallssl_Migration
                 'owner_id' => $owner === null ? 0 : (int)$owner->getId(),
                 'expires'  => (string)($row['cert_expiry_date'] ?? ''),
                 'note'     => $note,
+                // 3.x asked for a replacement of this order and was waiting to install it (its install task is gone now)
+                'waits'    => (string)$row['status'] === '1',
             ];
         }
 
@@ -221,14 +223,23 @@ final class Modules_Autoinstallssl_Migration
                 return self::done($rowId, $row['domain'], false, 'The certificate service says this order was cancelled or has ended. Nothing was changed.');
             }
             if ($snapshot->stage !== Snapshot::STAGE_ISSUED) {
-                return self::done($rowId, $row['domain'], false, 'This order is waiting for its certificate. It is tried again once a day; the customer can also add its token on the AutoInstall SSL page.');
+                return self::done($rowId, $row['domain'], false, $row['waits']
+                    ? 'The earlier version asked for a new certificate of this order and it is not issued yet. It is looked at again every hour and installed when it is ready.'
+                    : 'This order is waiting for its certificate. It is tried again once a day; the customer can also add its token on the AutoInstall SSL page.');
             }
             $guard = new Modules_Autoinstallssl_Guard($client, false);
             $panel = new Modules_Autoinstallssl_Panel($guard, (string)$client->getProperty('email'));
-            $print = CertBundle::publicFiles((array)($api->files($token)['files'] ?? []))->fingerprint;
-            if ($print === '' || $panel->sites()->fingerprint(self::plainName($row['domain'])) !== $print) {
+            $issued = CertBundle::publicFiles((array)($api->files($token)['files'] ?? []));
+            $print  = $issued->fingerprint;
+            // 3.x was waiting to install a replacement it had asked for: the website still shows the certificate
+            // before it, and installing the new one is what 3.x would have done next
+            $onSite = $print !== '' && $panel->sites()->fingerprint(self::plainName($row['domain'])) === $print;
+            if ($print === '' || (!$row['waits'] && !$onSite)) {
                 return self::done($rowId, $row['domain'], false, 'The website does not use the current certificate of this order (it uses another one, or none). '
                     . 'Nothing was changed. If this order should protect the website, the customer adds its token on the AutoInstall SSL page.');
+            }
+            if ($row['waits']) {
+                self::keyFromOld($panel, new Modules_Autoinstallssl_Repository($guard), self::plainName($row['domain']), $row['order'], $issued->certificate);
             }
             $had    = $store->read()->findByFingerprint($token->fingerprint());
             $record = (new Redeemer($api, $config->environment(), $store))->redeem($token->value())['record'];
@@ -263,7 +274,9 @@ final class Modules_Autoinstallssl_Migration
         // the overview learns about the new certificate at once
         Modules_Autoinstallssl_Job::runOne(Modules_Autoinstallssl_Core::ownerKey((int)$client->getId()));
 
-        return self::done($rowId, $row['domain'], true, 'Moved to ' . self::clientName($client) . '. The installed certificate was kept.');
+        return self::done($rowId, $row['domain'], true, 'Moved to ' . self::clientName($client) . ($onSite
+            ? '. The installed certificate was kept.'
+            : '. The new certificate the earlier version was waiting for was installed.'));
     }
 
     /**
@@ -369,6 +382,39 @@ final class Modules_Autoinstallssl_Migration
      * order is moved the key lives in Plesk's storage with its certificate, and 3.x no longer touches the order, so
      * the copy is removed. Only that one entry; a server without the table is fine.
      */
+    /**
+     * A replacement 3.x was waiting for can have a private key 3.x kept only in its own table (a renewal it linked
+     * to the order before). When Plesk's storage has no key for the new certificate and that copy fits it, the copy
+     * goes into Plesk's storage under the name 3.x gave its entries, so the certificate can be installed.
+     */
+    private static function keyFromOld(Modules_Autoinstallssl_Panel $panel, Modules_Autoinstallssl_Repository $repository, string $domain, string $order, string $certificate): void
+    {
+        try {
+            if ($certificate === '' || self::orderNumber($order) === '' || $panel->keys()->findKeyFor([$certificate]) !== null) {
+                return;
+            }
+            $base   = $domain . '-' . self::orderNumber($order);
+            $kept   = pm_Bootstrap::getDbAdapter()->fetchRow('SELECT csr, pvt_key FROM ssl_auto WHERE name = ?', [$base]);
+            $key    = is_array($kept) ? trim((string)($kept['pvt_key'] ?? '')) : '';
+            $public = @openssl_pkey_get_public($certificate);
+            $detail = $public === false ? false : openssl_pkey_get_details($public);
+            if ($key === '' || !is_array($detail) || Modules_Autoinstallssl_Keys::publicPart($key) !== (string)($detail['key'] ?? '')) {
+                return;
+            }
+            $site  = pm_Domain::getByName($domain);
+            $taken = array_column($repository->entries((int)$site->getId()), 'name');
+            $name  = $base;
+            for ($n = 1; in_array($name, $taken, true) && $n < 50; $n++) {
+                $name = $base . '.' . $n;
+            }
+            $csr = trim((string)($kept['csr'] ?? ''));
+            $repository->create($site, $name, $key . "\n", $csr !== '' ? $csr . "\n" : \SslPlugin\Panel\LocalCsr::build($key, $domain));
+        } catch (Throwable $e) {
+            // without the key the move is refused below and the order stays as 3.x left it
+            pm_Log::warn('autoinstallssl: the key the earlier version kept for ' . $domain . ' could not be put into Plesk: ' . get_class($e) . ': ' . $e->getMessage());
+        }
+    }
+
     private static function dropOldKey(string $domain, string $order): void
     {
         if ($domain === '' || self::orderNumber($order) === '') {

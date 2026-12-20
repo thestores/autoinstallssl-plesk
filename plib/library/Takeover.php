@@ -25,6 +25,8 @@ final class Modules_Autoinstallssl_Takeover
     private const FLAG = 'move-3x.json';
     /** a refused 3.x order is tried again after this many seconds */
     private const AGAIN = 86400;
+    /** ... and an order whose replacement 3.x was waiting for, after this many */
+    private const AGAIN_WAITING = 3600;
     /** never copied from the old extension: locks, temporary files, what its updater left */
     private const SKIP = ['job.lock', 'tmp', 'update', 'update.json', 'sites.looked'];
 
@@ -105,7 +107,8 @@ final class Modules_Autoinstallssl_Takeover
             if ($limit < 1) {
                 break;
             }
-            if ($row['plan'] !== 'ready' || (isset($tried[$row['id']]) && $tried[$row['id']]['at'] > time() - self::AGAIN)) {
+            // a replacement 3.x was waiting for is looked at every hour: nothing else installs it when it arrives
+            if ($row['plan'] !== 'ready' || (isset($tried[$row['id']]) && $tried[$row['id']]['at'] > time() - ($row['waits'] ? self::AGAIN_WAITING : self::AGAIN))) {
                 continue;
             }
             $limit--;

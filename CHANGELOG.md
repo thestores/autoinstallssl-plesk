@@ -3,6 +3,13 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 4.0.0 – 2026-12-20
+- Version numbers continue from AutoInstall SSL 3.x: this is the version a server with 3.x is updated to.
+- Update from 3.x: an order whose replacement 3.x had asked for and not installed yet is looked at every hour;
+  the new certificate is installed when it is issued, and the order is moved.
+- Certificate page: the note about a name missing from the certificate says the address does not point to any
+  server (instead of "no DNS record").
+
 ## 0.37.0 – 2026-12-20
 - The extension is now **AutoInstall SSL**: name, logo, menu entry and icons. Its extension ID is `autoinstallssl`,
   the ID of the earlier version 3.x, so it is installed in place of 3.x and moves the 3.x orders over by itself.
