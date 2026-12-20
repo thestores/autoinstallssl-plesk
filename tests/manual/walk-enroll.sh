@@ -1,5 +1,6 @@
 #!/bin/bash
 # Manual check, run as root on the Plesk dev server: adds a token and places the order through the real pages.
+#   [AS=<Plesk ID of a customer, LOGIN admin: the order is placed in that customer's list>]
 #   [PROOF=dns] [WILDCARD=1] [ORG=1] [MORE="alias.tld mail.example.tld"] [STOP=1] walk-enroll.sh LOGIN DOMAIN < token
 # The token is never printed.
 set -uo pipefail
@@ -11,7 +12,7 @@ plesk_token() { grep -o 'id="forgery_protection_token" content="[^"]*"' "$O" | s
 
 L=$(plesk login "$U" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 | sed 's#https://[^/]*#https://127.0.0.1:8443#')
 curl -skL -c "$J" -b "$J" -o /dev/null "$L"
-P="https://127.0.0.1:8443/modules/sslautomation/index.php/index/index"
+P="https://127.0.0.1:8443/modules/sslautomation/index.php/index/index${AS:+/as/$AS}"
 
 curl -sk -b "$J" -c "$J" -o "$O" "$P?page=add"; PT=$(plesk_token)
 curl -sk -b "$J" -c "$J" -o "$O" -w 'add %{http_code}\n' --data-urlencode "forgery_protection_token=$PT" --data-urlencode "sp_form=$(field)" --data-urlencode "token=$TOK" "$P?page=add"

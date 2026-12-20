@@ -33,6 +33,9 @@ use SslPlugin\Worker\LogBook;
  */
 final class Modules_Sslautomation_AdminApp
 {
+    /** rows of the overview shown at once */
+    public const PER_PAGE = 50;
+
     /**
      * @param \Closure():bool        $startRun  starts a background run, true when it was started
      * @param \Closure(string):string $ownerName the name to show for an entry of the overview file
@@ -41,9 +44,6 @@ final class Modules_Sslautomation_AdminApp
      *                                          the reseller and the reseller's customers: then only the list is
      *                                          shown, limited to them, and nothing can be started or changed
      */
-    /** rows of the overview shown at once */
-    public const PER_PAGE = 50;
-
     public function __construct(
         private readonly FormGuard $guard,
         private readonly View $view,

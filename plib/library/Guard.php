@@ -12,6 +12,10 @@ declare(strict_types=1);
  * Rule: a customer sees the domains of their own subscriptions; a reseller sees their own domains only (not
  * their customers'); the administrator sees all.
  *
+ * The administrator's OWN certificate list is narrower ($only): the administrator's own websites, plus the
+ * websites the certificates already on that list were made for. An order for a customer's website belongs
+ * on the customer's list, where the administrator places it in the customer's name (see IndexController).
+ *
  * On top of that the hosting provider can switch the extension off in a service plan or in one subscription
  * (permission PERMISSION, see hooks/Permissions.php). The pages follow the switch. The background job does
  * not ($plan = false): a certificate that is already there keeps being renewed and installed, so switching
@@ -25,8 +29,40 @@ final class Modules_Sslautomation_Guard
      * @param bool $plan true: only domains whose subscription has the permission (the pages);
      *                   false: every domain of the user (the background job)
      */
-    public function __construct(private readonly pm_Client $client, private readonly bool $plan = true)
+    /**
+     * @param int[]|null $only when set: nothing but the domains with these Plesk IDs
+     */
+    public function __construct(private readonly pm_Client $client, private readonly bool $plan = true, private readonly ?array $only = null)
     {
+    }
+
+    /**
+     * The guard of the administrator's own list: the administrator's own domains and those of $kept (names of
+     * the certificates already on the list, whoever owns the website now).
+     *
+     * @param string[] $kept
+     */
+    public static function forAdminsOwnList(pm_Client $admin, array $kept): self
+    {
+        $ids = [];
+        try {
+            foreach (pm_Domain::getDomainsByClient($admin) as $domain) {
+                $ids[(int)$domain->getId()] = true;
+            }
+        } catch (\Throwable $e) {
+            // no domain of their own
+        }
+        if ($kept !== []) {
+            $all = new Modules_Sslautomation_Domains(new self($admin), '');
+            foreach ($kept as $name) {
+                $domain = is_string($name) && $name !== '' ? $all->domainFor($name) : null;
+                if ($domain !== null) {
+                    $ids[(int)$domain->getId()] = true;
+                }
+            }
+        }
+
+        return new self($admin, true, array_keys($ids));
     }
 
     public static function forSession(): self
@@ -56,6 +92,9 @@ final class Modules_Sslautomation_Guard
         $out  = [];
         $all  = $this->client->isAdmin() || !$this->plan;
         foreach ($list as $domain) {
+            if ($this->only !== null && !in_array((int)$domain->getId(), $this->only, true)) {
+                continue;
+            }
             if ($all || $domain->hasPermission(self::PERMISSION)) {
                 $out[(int)$domain->getId()] = $domain;
             }

@@ -131,5 +131,15 @@ curl -sk -b "$JV" -c "$JV" -o "$B" "$P"
 ok "$([ "$VLIST" = "$(rows "$B" | md5sum | cut -c1-32)" ] && echo 1 || echo 0)" "the victim's list of certificates reads the same as before"
 curl -sk -b "$JV" -c "$JV" -o "$O" "$P?page=activity"
 ok "$([ "$VACT" = "$(acts "$O")" ] && echo 1 || echo 0)" "the victim's activity shows no new entry (regular reads of a waiting order aside)"
+# the administrator's way into a customer's list (/as/<Plesk ID>) is the administrator's alone
+VID=$(plesk db -Ne "select id from clients where login='$V'" 2>/dev/null | head -1)
+BAD=""
+for U in "$P/as/$VID" "$P?as=$VID" "$P/as/$VID?page=view&id=$(echo "$IDS" | head -1)"; do
+  curl -sk -b "$JS" -c "$JS" -o "$O" "$U"; L="$(leak)"; [ -z "$L" ] || BAD="$BAD $L;"
+  grep -q 'sp-ownerbar"' "$O" && BAD="$BAD shows the list chooser;"
+  # Plesk's own frame repeats the asked address; a link of ours is written with &amp;
+  for ID in $IDS; do grep -q "page=view&amp;id=$ID" "$O" && BAD="$BAD links to $ID;"; done
+done
+ok "$([ -n "$VID" ] && [ -z "$BAD" ] && echo 1 || echo 0)" "the address of the victim's list for the administrator gives the stranger nothing$BAD"
 echo "$N checks, $F failed"
 [ "$F" = 0 ]

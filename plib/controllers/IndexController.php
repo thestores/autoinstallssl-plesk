@@ -35,12 +35,53 @@ class IndexController extends pm_Controller_Action
         $config = Modules_Sslautomation_Core::config();
         $self   = pm_Context::getActionUrl('index', 'index');
         $client = pm_Session::getClient();
-        $guard  = new FormGuard(Modules_Sslautomation_Core::sessionSecret(), 'plesk-' . (int)$client->getId());
+        // The administrator can open a customer's list and work there in the customer's name: what is ordered
+        // there is the customer's. Nobody else gets another list, whatever the address says.
+        $admin  = $client->isAdmin() ? $client : null;
+        $asked  = $admin !== null ? (int)$this->getRequest()->getParam('as', 0) : 0;
+        $acting = false;
+        if ($asked > 0 && $asked !== (int)$client->getId()) {
+            try {
+                $other = pm_Client::getByClientId($asked);
+                if (!$other->isAdmin()) {
+                    $client = $other;
+                    $acting = true;
+                    $self  .= '/as/' . $asked;
+                }
+            } catch (\Throwable $e) {
+                // no such customer: the administrator's own list
+            }
+        }
+        $this->view->owners    = $admin !== null ? self::owners() : [];
+        $this->view->ownerId   = $acting ? (int)$client->getId() : 0;
+        $this->view->ownerName = $acting ? Modules_Sslautomation_Job::ownerName(Modules_Sslautomation_Job::KEY . (int)$client->getId()) : '';
+        $this->view->ownUrl    = pm_Context::getActionUrl('index', 'index');
+        $guard  = new FormGuard(Modules_Sslautomation_Core::sessionSecret(), 'plesk-' . ($acting ? (int)$admin->getId() . '-as-' : '') . (int)$client->getId());
         $view   = new View(Modules_Sslautomation_Core::dir() . '/templates', ['self' => $self, 'guard' => $guard]);
 
         $log = null;
         try {
-            $limits = new Modules_Sslautomation_Guard($client);
+            if ($acting) {
+                // the hosting provider decides here: the plan's switch is for the customer's own sessions
+                $limits = new Modules_Sslautomation_Guard($client, false);
+            } elseif ($admin !== null) {
+                $kept = [];
+                try {
+                    foreach ((new AccountStore(Modules_Sslautomation_Core::ownerFolder((int)$client->getId()), ServerId::current()))->read()->all() as $one) {
+                        foreach ((array)$one->names as $name) {
+                            $kept[] = (string)$name;
+                        }
+                        foreach ((array)($one->installed['names'] ?? []) as $name) {
+                            $kept[] = (string)$name;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // an unreadable list is reported by the shared page below
+                }
+                $limits = Modules_Sslautomation_Guard::forAdminsOwnList($client, $kept);
+            } else {
+                $limits = new Modules_Sslautomation_Guard($client);
+            }
             if (!$limits->allowed()) {
                 // the hosting plan does not include the extension (or there is no website in it yet)
                 $this->show($view->render('cpanel/problem', ['title' => Modules_Sslautomation_Text::t('Not available'), 'text' => Modules_Sslautomation_Text::t('SSL certificates are not part of your hosting plan, or there is no website in it yet.'), 'code' => 'PLAN']), $config);
@@ -158,6 +199,28 @@ class IndexController extends pm_Controller_Action
             : (Modules_Sslautomation_Text::t($on ? 'Visitors who open http://{name} are sent to https:// now.' : '{name} can be opened over http:// again.', ['name' => $name]));
 
         return ['tone' => 'success', 'title' => Modules_Sslautomation_Text::t($what === 'hsts' ? ($on ? 'HSTS is on' : 'HSTS is off') : ($on ? 'The redirect is on' : 'The redirect is off')), 'text' => $text];
+    }
+
+    /**
+     * The customers and resellers the administrator can open the list of.
+     *
+     * @return array<int,string> Plesk ID => name (login)
+     */
+    private static function owners(): array
+    {
+        $out = [];
+        try {
+            foreach (pm_Client::getAll() as $one) {
+                if (!$one->isAdmin()) {
+                    $out[(int)$one->getId()] = Modules_Sslautomation_Job::ownerName(Modules_Sslautomation_Job::KEY . (int)$one->getId());
+                }
+            }
+        } catch (\Throwable $e) {
+            return [];
+        }
+        asort($out, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $out;
     }
 
     private function show(string $content, Config $config): void

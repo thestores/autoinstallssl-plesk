@@ -3,6 +3,10 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.35.0 – 2026-12-20
+- The administrator can open a customer's certificate list and order there in the customer's name; the
+  administrator's own list offers only the administrator's own websites.
+
 ## 0.34.0 – 2026-12-20
 - Overview: search by customer or domain, 50 rows per page, a note when a newer version is waiting.
 - The administrator is told in Plesk's notification list when a customer without a contact address could

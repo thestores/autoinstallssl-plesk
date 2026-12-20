@@ -40,7 +40,7 @@ final class Modules_Sslautomation_Job
     private const LOOK_EVERY = 86400;
 
     /** how a Plesk user is named in the overview file: c<client ID> */
-    private const KEY = 'c';
+    public const KEY = 'c';
 
     /**
      * Plesk users that have a certificate list here, the one waiting longest first.

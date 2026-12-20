@@ -95,6 +95,17 @@ Every customer's certificates with status, end date and last check; what needs a
 - Warnings at the top when test mode is on, when the scheduled task is missing, or when no run has finished
   for over an hour.
 
+### Ordering for a customer
+
+A certificate for a customer's website belongs on that customer's list. Open the list with **Open this
+customer's list** on a row of the overview, or choose the customer in **Certificate list of** above the
+certificate pages, and add the token there. The customer sees and manages the certificate like one they added
+themselves, and alert e-mails go to the customer. The hosting plan's switch does not stop you there.
+
+Your own list is for your own websites: only they are offered for a new order. Certificates that were put on
+your list for a customer's website by an earlier version stay there and keep being renewed and installed.
+Resellers do not have this way into their customers' lists.
+
 ## Logs and Runs
 
 - **Logs**: every call to the certificate service and every noted problem, per customer, newest first. Each

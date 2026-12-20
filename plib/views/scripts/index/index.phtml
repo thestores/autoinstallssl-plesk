@@ -10,9 +10,27 @@ $e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | EN
 <link rel="stylesheet" href="<?php echo $e($this->stylesheet); ?>">
 <?php if (($this->adminUrl ?? '') !== '') : ?>
 <p class="sp-adminbar"><a href="<?php echo $e($this->adminUrl); ?>">&larr; All customers' certificates, settings and log</a></p>
+<?php if (($this->owners ?? []) !== []) : ?>
+<form class="sp-adminbar sp-ownerbar" method="get" action="<?php echo $e($this->ownUrl); ?>">
+    <label for="sp-as">Certificate list of</label>
+    <select id="sp-as" name="as">
+        <option value="0">the administrator (your own websites)</option>
+<?php foreach ($this->owners as $ownerId => $ownerLabel) : ?>
+        <option value="<?php echo (int)$ownerId; ?>"<?php echo (int)$ownerId === (int)$this->ownerId ? ' selected' : ''; ?>><?php echo $e($ownerLabel); ?></option>
+<?php endforeach; ?>
+    </select>
+    <button type="submit">Open</button>
+<?php if ((int)$this->ownerId > 0) : ?>
+    <strong>You are working in the list of <?php echo $e($this->ownerName); ?>.</strong> What you order here belongs to this customer; alert e-mails go to the customer.
+<?php else : ?>
+    <span>To order for a customer's website, open that customer's list here.</span>
+<?php endif; ?>
+</form>
+<?php endif; ?>
 <?php endif; ?>
 <style>
 .sp-adminbar{margin:0 0 12px;font-size:13px}
+.sp-ownerbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border:1px solid rgba(0,0,0,.12);border-radius:6px}
 /* Plesk's dark theme needs nothing here: Plesk inverts the whole page (a filter on <html>), these pages included */
 .sp .sp-https__site{justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}
 .sp .sp-https__buttons{gap:8px;flex-wrap:wrap}

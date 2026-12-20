@@ -159,6 +159,9 @@ $ago = static function (int $time): string {
                 </form>
 <?php endif; ?>
                 <a class="sp-btn" href="<?= $e($self . '?' . http_build_query(['page' => 'logs', 'account' => $row['account']])) ?>">Logs</a>
+<?php if (($pages ?? '') !== '' && preg_match('/^c([1-9][0-9]*)$/', (string)$row['account'], $who) === 1): ?>
+                <a class="sp-btn" href="<?= $e($pages . '/as/' . (int)$who[1]) ?>" title="Opens this customer's certificate list; what you order there belongs to the customer">Open this customer's list</a>
+<?php endif; ?>
             </div>
 <?php endif; ?>
         </li>
