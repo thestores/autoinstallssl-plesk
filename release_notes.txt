@@ -1,3 +1,14 @@
+0.35.1 (2026-12-20)
+Development version: not for production servers, not public.
+
+- Reissue page: the help line about a removed name no longer speaks of cPanel's AutoSSL. On Plesk it says
+  that a website whose name is removed keeps its current certificate until that one ends (French included).
+- Built on the shared code 0.43.0 with this wording fix; nothing else changes for Plesk.
+- Test tools: a walk for the overview and the administrator in a customer's list; the stranger test no longer
+  reports old activity entries leaving a full page as new ones.
+- Tried on Linux: the reissue pages of two multi-name certificates, the background run, stranger tests both
+  ways (25 checks each, 0 failed). On Windows the build is installed and passes its self-check.
+
 0.35.0 (2026-12-20)
 Development version: not for production servers, not public.
 
