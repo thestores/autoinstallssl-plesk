@@ -4,7 +4,7 @@
     <name>SSL Automation</name>
     <description>Order, validate, install and renew SSL certificates with a certificate token.</description>
     <category>security</category>
-    <version>0.33.0</version>
+    <version>0.34.0</version>
     <release>1</release>
     <vendor>GoGetSSL</vendor>
     <url>https://www.gogetssl.com/</url>

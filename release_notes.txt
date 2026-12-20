@@ -1,3 +1,25 @@
+0.34.0 (2026-12-20)
+Development version: not for production servers, not public.
+
+- Overview (administrator and reseller): a search box finds certificates by customer or domain name, and the
+  list is shown 50 rows at a time with Previous / Next, for servers with many customers. The filter "Needs
+  attention" and the search work together.
+- Overview: a note when a released version newer than the installed one is waiting, with the way to the
+  Updates page.
+- A customer without a contact address in Plesk gets no alert mail. The administrator now gets a message in
+  Plesk's notification list instead ("nobody was told by e-mail"), once per occasion; not when the customer
+  switched alerts off or the provider's copy address gets the mail.
+- Certificate page, HTTPS card: a line says which certificate the domain's mail (IMAP, POP3, SMTP) and webmail
+  use: this one, another one, or the server's own. Translated to French.
+- Dark theme: looked at in Plesk's dark theme. Plesk darkens every page by itself (it inverts the page), so the
+  extension's pages follow without colours of their own; nothing had to be added.
+- Tried on Linux: search, pages (with a small page size set by hand), the note with a pretended newer version,
+  the administrator's message on a copy of a test customer's list, the mail line on 17 certificate pages.
+  Backups: a reseller removed together with its customer and restored from a backup got both certificate
+  lists back. Permission switched off in a subscription: the stranger test passes (24 checks), the customer's
+  own pages say "Not available", the menu entry is gone, the website keeps its certificate.
+- Not tried on Windows beyond install and self-check.
+
 0.33.0 (2026-12-20)
 Development version: not for production servers, not public.
 
