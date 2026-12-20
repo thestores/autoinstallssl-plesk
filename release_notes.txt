@@ -1,3 +1,20 @@
+4.0.1 (2026-12-20)
+Development version: not for production servers, not public.
+
+- Built on the shared code 4.0.0-dev (f8ba130): the owner is told once (alert and e-mail) when an order is
+  cancelled before its certificate was installed; the note about a name missing from the certificate is now
+  part of the shared certificate page, so the extension's own copy was removed. Same text, shown once.
+- Guide: the package can be uploaded in Plesk under Extensions only when "extensionUpload = true" is set in
+  Plesk's panel.ini ([ext-catalog]); otherwise it is installed from the command line.
+- Tried on Linux with this build: a replacement that 3.7.2 itself asked for through its own task (3.7.2 put
+  back, order placed and installed by it, its reissue task run, then updated): the order was looked at,
+  reported as not issued yet, and on the next look the new certificate was installed and the order moved.
+  Stranger tests, four pairs and the deeper check: 0 failed. The note about a missing www name seen on the
+  page with its new wording (address record removed, Replace now, certificate came without www), on none of
+  24 other pages.
+- Not tried: upload of the package in the Plesk interface (the catalogue page asks the administrator for a
+  tax residence first); Windows with this build before it updates itself.
+
 4.0.0 (2026-12-20)
 Development version: not for production servers, not public.
 

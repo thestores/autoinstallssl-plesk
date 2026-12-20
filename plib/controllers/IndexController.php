@@ -130,14 +130,6 @@ class IndexController extends pm_Controller_Action
             }
             $content = $app->handle($method, $query, $post);
             $record  = $https !== null ? $store->read()->get($id) : null;
-            // a name that was asked for and is not in the installed certificate (the authority leaves out a
-            // "www." name without a DNS record, for one): said on the page, above the names
-            $left = $record !== null && $method === 'GET' ? self::leftOut($record) : null;
-            if ($left !== null) {
-                $notice  = $view->part('notice', $left);
-                $at      = strpos($content, '<div class="sp-grid sp-grid--2">');
-                $content = $at === false ? $notice . $content : substr($content, 0, $at) . $notice . "\n" . substr($content, $at);
-            }
             $sites   = $record !== null ? $https->sites($record) : [];
             if ($sites !== []) {
                 $content .= $view->render('plesk/https', [
@@ -207,52 +199,6 @@ class IndexController extends pm_Controller_Action
             : (Modules_Autoinstallssl_Text::t($on ? 'Visitors who open http://{name} are sent to https:// now.' : '{name} can be opened over http:// again.', ['name' => $name]));
 
         return ['tone' => 'success', 'title' => Modules_Autoinstallssl_Text::t($what === 'hsts' ? ($on ? 'HSTS is on' : 'HSTS is off') : ($on ? 'The redirect is on' : 'The redirect is off')), 'text' => $text];
-    }
-
-    /**
-     * The names a certificate was ordered for that the installed certificate does not have.
-     *
-     * @return array{tone:string,title:string,text:string}|null
-     */
-    private static function leftOut(\SslPlugin\Store\Record $record): ?array
-    {
-        $has = array_map('strtolower', array_map('strval', (array)($record->installed['names'] ?? [])));
-        if ($has === [] || $record->stage !== 'issued') {
-            return null;
-        }
-        $missing = [];
-        foreach ((array)$record->names as $name) {
-            $name = strtolower((string)$name);
-            $dot  = strpos($name, '.');
-            // covered by itself, or by a wildcard of the certificate one level above
-            if ($name === '' || in_array($name, $has, true) || ($dot !== false && $name[0] !== '*' && in_array('*' . substr($name, $dot), $has, true))) {
-                continue;
-            }
-            $missing[] = $name;
-        }
-        if ($missing === []) {
-            return null;
-        }
-        $noDns = true;
-        foreach ($missing as $name) {
-            $host = ltrim($name, '*.');
-            try {
-                if (@checkdnsrr($host . '.', 'A') || @checkdnsrr($host . '.', 'AAAA') || @checkdnsrr($host . '.', 'CNAME')) {
-                    $noDns = false;
-                }
-            } catch (\Throwable $e) {
-                $noDns = false;
-            }
-        }
-        $names = implode(', ', $missing);
-
-        return [
-            'tone'  => 'warning',
-            'title' => Modules_Autoinstallssl_Text::t('Not in this certificate: {names}', ['names' => $names]),
-            'text'  => $noDns
-                ? Modules_Autoinstallssl_Text::t('The certificate authority could not check this address, because it does not point to any server (it has no A, AAAA or CNAME record), so the certificate was issued without it. Visitors who open that address get a browser warning. If you use the address, point it to this server and then use Replace now below to get a certificate that has it.')
-                : Modules_Autoinstallssl_Text::t('The certificate authority issued the certificate without it. Visitors who open that address get a browser warning. Use Replace now below to ask for a certificate that has it.'),
-        ];
     }
 
     /**

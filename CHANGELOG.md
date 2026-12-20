@@ -3,6 +3,11 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 4.0.1 – 2026-12-20
+- Shared code 4.0.0-dev: the owner is told once when an order is cancelled before its certificate was installed;
+  the note about a name missing from the certificate now comes from the shared pages (same text).
+- Guide: uploading the package in the Plesk interface needs `extensionUpload = true` in Plesk's `panel.ini`.
+
 ## 4.0.0 – 2026-12-20
 - Version numbers continue from AutoInstall SSL 3.x: this is the version a server with 3.x is updated to.
 - Update from 3.x: an order whose replacement 3.x had asked for and not installed yet is looked at every hour;
