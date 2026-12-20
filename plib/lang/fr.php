@@ -8,6 +8,9 @@
 return [
     'Order, install and renew SSL certificates with a certificate token.' => 'Commandez, installez et renouvelez des certificats SSL avec un jeton de certificat.',
     'Not available' => 'Non disponible',
+    'Not in this certificate: {names}' => 'Absent de ce certificat : {names}',
+    'The certificate authority issued the certificate without it, because it has no DNS record. Visitors who open that address get a browser warning. If you use the address, add its DNS record and then use Replace now below to get a certificate that has it.' => 'L\'autorité de certification a émis le certificat sans ce nom, car il n\'a pas d\'enregistrement DNS. Les visiteurs qui ouvrent cette adresse reçoivent un avertissement du navigateur. Si vous utilisez cette adresse, ajoutez son enregistrement DNS, puis utilisez « Remplacer maintenant » ci-dessous pour obtenir un certificat qui la contient.',
+    'The certificate authority issued the certificate without it. Visitors who open that address get a browser warning. Use Replace now below to ask for a certificate that has it.' => 'L\'autorité de certification a émis le certificat sans ce nom. Les visiteurs qui ouvrent cette adresse reçoivent un avertissement du navigateur. Utilisez « Remplacer maintenant » ci-dessous pour demander un certificat qui la contient.',
     'SSL certificates are not part of your hosting plan, or there is no website in it yet.' => 'Les certificats SSL ne font pas partie de votre offre d\'hébergement, ou elle ne contient pas encore de site web.',
     'HSTS cannot be switched on for a test certificate: browsers do not trust it and would lock visitors out.' => 'HSTS ne peut pas être activé pour un certificat de test : les navigateurs ne lui font pas confiance et bloqueraient les visiteurs.',
     'Plesk did not make the change' => 'Plesk n\'a pas effectué la modification',

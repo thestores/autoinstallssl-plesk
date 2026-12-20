@@ -3,6 +3,10 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 0.36.0 – 2026-12-20
+- The certificate page says when an ordered name (usually a www address without a DNS record) is not in the
+  installed certificate.
+
 ## 0.35.1 – 2026-12-20
 - Reissue page: the help line about a removed name no longer names another panel's feature.
 

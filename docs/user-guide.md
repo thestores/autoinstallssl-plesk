@@ -84,3 +84,9 @@ e-mail, or the order behind a certificate ends soon. They go to the contact addr
   **Request** under *ACME CA Certificate* and paste the ACME server URL, EAB Key ID and EAB HMAC Key from
   your subscription. Plesk then gets and renews the certificate itself. If you do not see that choice, ask
   your hosting provider: it needs Plesk's ACME SSL extension.
+
+## A name is missing from the certificate
+
+When the page of a certificate says **Not in this certificate**, the certificate authority issued the
+certificate without that address. The usual reason is a `www.` address that has no DNS record. If you use the
+address, add its DNS record and press **Replace now** on the same page.
