@@ -28,6 +28,12 @@ Install or update from the package:
 
 Installing a newer package over an older one is the update. Settings and the customers' certificates are kept.
 
+The package can also be uploaded in Plesk under *Extensions → My Extensions → Upload Extension*. Plesk shows that
+button only when uploads are switched on in its `panel.ini`:
+
+    [ext-catalog]
+    extensionUpload = true
+
 ### Updates from inside Plesk
 
 The administrator's **Updates** page (button on the overview) shows the installed version and a newer one
