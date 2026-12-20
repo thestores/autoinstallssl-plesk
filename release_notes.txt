@@ -1,3 +1,16 @@
+0.36.0 (2026-12-20)
+Development version: not for production servers, not public.
+
+- Certificate page: a note when a name that was ordered is not in the installed certificate, above the
+  covered names. The usual case is a "www." address without a DNS record: the certificate authority issues
+  the certificate without it. The note names the address, says why when it has no DNS record, and points to
+  Replace now. French included. A name covered by a wildcard of the certificate does not count as missing.
+- Includes 0.35.1, which was not signed: the reissue page's help line no longer names cPanel's AutoSSL;
+  built on the shared code 0.43.0.
+- Tried on Linux: the note is shown on the test order whose www address has no DNS record and on none of the
+  other 33 certificate pages of two test customers. Not tried: Replace now after the DNS record was added;
+  Windows beyond install and self-check.
+
 0.35.1 (2026-12-20)
 Development version: not for production servers, not public.
 
