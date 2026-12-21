@@ -17,8 +17,8 @@ P="https://127.0.0.1:8443/modules/autoinstallssl/index.php/admin/index?page=sett
 curl -sk -b "$J" -c "$J" -o "$O" -w 'settings %{http_code} ' "$P"; show
 if [ -n "$WHAT" ]; then
     PT=$(grep -o 'id="forgery_protection_token" content="[^"]*"' "$O" | sed 's/.*content="//;s/"//')
-    F=$(grep -o 'name="sp_form" value="[0-9a-f]\{64\}"' "$O" | grep -o '[0-9a-f]\{64\}' | head -1)
-    ARGS=(--form-string "forgery_protection_token=$PT" --form-string "sp_form=$F" --form-string alerts_shown=1)
+    F=$(grep -o 'name="sp_form" value="[0-9a-f]\{64\}"' "$O" | grep -o '[0-9a-f]\{64\}' | tail -1)   # the settings form is the second one on the page
+    ARGS=(--form-string "forgery_protection_token=$PT" --form-string "sp_form=$F" --form-string alerts_shown=1 --form-string updates_shown=1)
     for f in brand_name accent_colour support_url renewal_url alert_copy dns_email_hours wildcard_dns_email_minutes; do ARGS+=(--form-string "$f=$(val $f)"); done
     [ -n "$(on alerts)" ] && ARGS+=(--form-string alerts=on)
     [ -n "$(on environment)" ] && ARGS+=(--form-string environment=sandbox)
