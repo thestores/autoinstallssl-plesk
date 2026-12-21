@@ -1,3 +1,15 @@
+4.1.1 (2026-12-21)
+Development version: not for production servers, not public.
+
+- The background job runs every 5 minutes instead of every 10 (at minutes of the server's own, so servers do
+  not all call at once). An order that waits for its certificate is checked at every run, so a certificate is
+  installed sooner after it is issued. A certificate that is issued and installed is still looked at once a
+  day, as before.
+- The update puts the new schedule in place by itself; nothing has to be done on the server.
+- Tried on Linux: the scheduler task now starts at 12 times an hour; of 27 installed certificates none was
+  asked about at the certificate service between its daily checks.
+- Not tried before the release: Windows (it updates itself after the signature).
+
 4.1.0 (2026-12-21)
 Development version: not for production servers, not public.
 
