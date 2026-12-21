@@ -1,46 +1,57 @@
 #!/bin/bash
-# proof-file put <name> <base64 content> | proof-file remove <name>
+# proof-file put <name> <base64 content> | proof-file remove <name> <base64 content>
 #
-# Runs as root through Plesk's sbin wrapper. Plesk's own web server rules (added by its bundled certificate
-# extensions) answer /.well-known/pki-validation/ of EVERY website from one shared folder that only root may
-# write, so a validation file in the website's own folder is not served. This helper writes one small text
-# file into that shared folder and does nothing else:
-#   - the name is a plain file name (letters, digits, dot, dash, underscore), never a path;
-#   - the content is at most 4 KB of text;
-#   - an existing link is never followed or replaced.
+# Runs as root through Plesk's sbin wrapper. Plesk's Sectigo extension answers /.well-known/pki-validation/ of
+# EVERY website from one shared folder that only root may write, so a validation file in the website's own
+# folder is not served. This helper writes one small text file into that shared folder and does nothing else:
+#   - the name is a plain <name>.txt (letters, digits, dash, underscore), never a path and never a file a web
+#     server would run (x.php) or read as its settings (web.config, .htaccess);
+#   - the content is at most 4 KB of printable ASCII text and line breaks;
+#   - an existing link is never followed or replaced;
+#   - a file is only removed while it still holds the content given, so one customer never takes away another
+#     customer's file of the same name.
 # Whether the caller may validate the domain is decided in the extension BEFORE this is called.
 set -euo pipefail
 umask 022
-DIR=/var/www/vhosts/default/htdocs/.well-known/pki-validation
+ROOT=/var/www/vhosts/default/htdocs
+DIR=$ROOT/.well-known/pki-validation
 ACTION="${1:-}"
 NAME="${2:-}"
+DATA="${3:-}"
 
-[[ "$NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { echo "bad name" >&2; exit 2; }
-[[ "$NAME" != *..* ]] || { echo "bad name" >&2; exit 2; }
-[ -d /var/www/vhosts/default/htdocs ] || { echo "no shared folder" >&2; exit 3; }
+[[ "$NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,100}\.txt$ ]] || { echo "bad name" >&2; exit 2; }
+[ -d "$ROOT" ] || { echo "no shared folder" >&2; exit 3; }
+[ -n "$DATA" ] && [ "${#DATA}" -le 6000 ] || { echo "bad content" >&2; exit 2; }
+
+# decodes the content into a file and checks it: at most 4 KB, printable ASCII and line breaks only
+decoded() {
+  printf '%s' "$DATA" | base64 -d > "$1"
+  [ -s "$1" ] && [ "$(stat -c %s "$1")" -le 4096 ] || { echo "bad content" >&2; exit 2; }
+  if LC_ALL=C grep -q $'[^\t\r -~]' "$1"; then echo "not text" >&2; exit 2; fi
+}
 
 case "$ACTION" in
   put)
-    DATA="${3:-}"
-    [ "${#DATA}" -le 6000 ] || { echo "too long" >&2; exit 2; }
-    for d in /var/www/vhosts/default/htdocs/.well-known "$DIR"; do
+    for d in "$ROOT/.well-known" "$DIR"; do
       [ -L "$d" ] && { echo "link in the way" >&2; exit 4; }
       [ -d "$d" ] || mkdir -m 0755 "$d"
     done
     [ -L "$DIR/$NAME" ] && { echo "link in the way" >&2; exit 4; }
     TMP=$(mktemp "$DIR/.tmp.XXXXXXXX")
     trap 'rm -f "$TMP"' EXIT
-    printf '%s' "$DATA" | base64 -d > "$TMP"
-    [ "$(stat -c %s "$TMP")" -le 4096 ] || { echo "too long" >&2; exit 2; }
-    if LC_ALL=C grep -q '[^[:print:][:space:]]' "$TMP"; then echo "not text" >&2; exit 2; fi
+    decoded "$TMP"
     chmod 0644 "$TMP"
     mv -f "$TMP" "$DIR/$NAME"
     trap - EXIT
     ;;
   remove)
-    if [ -f "$DIR/$NAME" ] && [ ! -L "$DIR/$NAME" ]; then rm -f "$DIR/$NAME"; fi
+    [ -f "$DIR/$NAME" ] && [ ! -L "$DIR/$NAME" ] && [ ! -L "$DIR" ] || exit 0
+    TMP=$(mktemp)
+    trap 'rm -f "$TMP"' EXIT
+    decoded "$TMP"
+    if cmp -s "$TMP" "$DIR/$NAME"; then rm -f "$DIR/$NAME"; fi
     ;;
   *)
-    echo "usage: proof-file put <name> <base64> | remove <name>" >&2; exit 2
+    echo "usage: proof-file put|remove <name>.txt <base64 content>" >&2; exit 2
     ;;
 esac

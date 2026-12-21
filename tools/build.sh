@@ -15,7 +15,8 @@ cp -r htdocs plib sbin _meta "$OUT/"
 
 git -C "$CORE_REPO" archive "$CORE_REF" src VERSION locales templates/cpanel templates/parts pages/cpanel/assets | tar -x -C "$OUT/plib/vendor/core"
 # src/Whm stays: the overview numbers and the settings checks are the same for Plesk's administrator pages
-rm -rf "$OUT/plib/vendor/core/src/Cpanel" "$OUT/plib/vendor/core/src/Web/CpanelApp.php" "$OUT/plib/vendor/core/src/Web/WhmApp.php"
+# src/Migration is the cPanel plugin's move from its own 3.x (only WhmApp uses it); Plesk has its own (plib/library/Migration.php)
+rm -rf "$OUT/plib/vendor/core/src/Cpanel" "$OUT/plib/vendor/core/src/Migration" "$OUT/plib/vendor/core/src/Web/CpanelApp.php" "$OUT/plib/vendor/core/src/Web/WhmApp.php"
 mkdir -p "$OUT/htdocs/assets" && mv "$OUT/plib/vendor/core/pages/cpanel/assets/"* "$OUT/htdocs/assets/" && rm -rf "$OUT/plib/vendor/core/pages"
 # this project's own templates (administrator pages) sit beside the shared ones, so they can use the shared parts
 mv "$OUT/plib/templates/plesk" "$OUT/plib/vendor/core/templates/plesk" && rmdir "$OUT/plib/templates"

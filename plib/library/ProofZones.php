@@ -218,10 +218,15 @@ final class Modules_Autoinstallssl_ProofZones implements \SslPlugin\Panel\ProofZ
             $value = self::plain($value);
         }
         $label = '/^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)*[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?$/';
-        if (!in_array($type, self::TYPES, true) || $zone === '' || preg_match($label, $host) !== 1 || ($host !== $zone && !str_ends_with($host, '.' . $zone))) {
+        // Whatever the certificate service answers, a validation record never takes the place of a name that is in
+        // use: a CNAME only ever goes on a host of its own (first label "_..."), a TXT record never carries a
+        // mail policy (SPF, DKIM, DMARC: "v=..."), which a second one at the same name would break.
+        if (!in_array($type, self::TYPES, true) || $zone === '' || preg_match($label, $host) !== 1 || ($host !== $zone && !str_ends_with($host, '.' . $zone))
+            || ($type === 'CNAME' && !str_starts_with($host, '_'))) {
             throw new ProofException(Modules_Autoinstallssl_Text::t('The certificate authority gave a DNS record the plugin does not accept.'));
         }
-        if ($value === '' || strlen($value) > 255 || preg_match('/[\x00-\x1f\x7f"\\\\]/', $value) === 1 || ($type === 'CNAME' && preg_match($label, $value) !== 1)) {
+        if ($value === '' || strlen($value) > 255 || preg_match('/[\x00-\x1f\x7f"\\\\]/', $value) === 1 || ($type === 'CNAME' && preg_match($label, $value) !== 1)
+            || ($type === 'TXT' && preg_match('/^v\s*=/i', $value) === 1)) {
             throw new ProofException(Modules_Autoinstallssl_Text::t('The certificate authority gave a DNS record value the plugin does not accept.'));
         }
 

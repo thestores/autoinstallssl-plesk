@@ -153,10 +153,18 @@ each pair is accepted.
 File and DNS record come first; an approval e-mail is only the fallback.
 
 - **File**: placed in the website's folder and in the server folder Plesk answers
-  `/.well-known/pki-validation/` from; removed after the certificate is issued.
+  `/.well-known/pki-validation/` from; removed after the certificate is issued. Plesk's Sectigo extension
+  answers that address of *every* website on the server from this one folder, so a file is not put there when
+  the order also names a website of another customer on this server (or a name that points to this server):
+  the file would prove that website too. The customer is then asked for a DNS record. Only plain `.txt` files
+  of at most 4 KB of text are ever written.
 - **DNS record**: added to the domain's zone in Plesk when this server really answers for the domain (the
   public name servers are the ones of the Plesk zone). Otherwise the record is shown to the customer to add
-  at their DNS provider. Wildcards are always proven by DNS.
+  at their DNS provider. Wildcards are always proven by DNS. A CNAME only ever goes on a `_…` host, and a TXT
+  record never carries a mail policy (`v=spf1`, DKIM, DMARC). To tell whether this server answers for a
+  domain, its name servers are looked up; when the server's own resolver is this machine (it would answer
+  from the very zone in question), the public resolvers of Cloudflare and Google are asked over HTTPS, so the
+  domain names are sent to them.
 - **Approval e-mail**: a DNS record that is not confirmed within the time set above is changed to an
   approval e-mail to `admin@` the domain, once per name. The customer is told by e-mail and on the page.
   A file that is not accepted after an hour produces an e-mail with advice; it is never changed by itself.
