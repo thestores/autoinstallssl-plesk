@@ -19,7 +19,7 @@ ACTION="${1:-}"
 NAME="${2:-}"
 DATA="${3:-}"
 
-[[ "$NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,100}\.txt$ ]] || { echo "bad name" >&2; exit 2; }
+[[ "$NAME" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,123}\.txt$ ]] || { echo "bad name" >&2; exit 2; }
 [ -d "$ROOT" ] || { echo "no shared folder" >&2; exit 3; }
 [ -n "$DATA" ] && [ "${#DATA}" -le 6000 ] || { echo "bad content" >&2; exit 2; }
 

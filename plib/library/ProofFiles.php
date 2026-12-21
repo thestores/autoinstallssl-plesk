@@ -60,7 +60,8 @@ final class Modules_Autoinstallssl_ProofFiles implements \SslPlugin\Panel\Shared
 
     public function place(string $websiteFolder, string $fileName, string $content): string
     {
-        if (!ProofNames::safeName($fileName) || !ProofNames::safeContent($content)) {
+        // the core's rule, and printable text only: the server folder's root helper takes nothing else either
+        if (!ProofNames::fileAllowed($fileName, $content) || preg_match('/[^\x09\x0a\x0d\x20-\x7e]/', $content) === 1) {
             throw new ProofException(Modules_Autoinstallssl_Text::t('The certificate authority gave a file name the plugin does not accept.'));
         }
         $domain = $this->domains->domainOfPath($websiteFolder);
