@@ -4,7 +4,7 @@
     <name>AutoInstall SSL</name>
     <description>AutoInstall SSL orders, validates, installs and renews SSL certificates with a certificate token, without manual steps.</description>
     <category>security</category>
-    <version>4.0.2</version>
+    <version>4.1.0</version>
     <release>1</release>
     <vendor>GoGetSSL</vendor>
     <url>https://autoinstallssl.com/</url>

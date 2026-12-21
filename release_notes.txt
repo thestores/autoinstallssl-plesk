@@ -1,3 +1,20 @@
+4.1.0 (2026-12-21)
+Development version: not for production servers, not public.
+
+- GoGetSSL tokens: the rules of the product behind an order (domain, organisation or extended validation;
+  whether the main name may or must be a wildcard; the proofs the certificate authority accepts) are now read
+  from the order by its token, with the new call GET .../certificates/tls/{token}/product. Until now only
+  TheSSLStore orders had them, so for a GoGetSSL order the form could not know them. They are read once per
+  certificate: when the token is added, and for certificates that exist at their next check or when their
+  page is opened. If the service does not answer the call, everything works as before.
+- Built on the shared code 4.1.0-dev (8cdd989). Also from it: the same warning or error is written to a
+  customer's activity once in six hours instead of at every run.
+- Tried on Linux: three existing GoGetSSL certificates (single name, multi-domain, RapidSSL) got their rules
+  when their page was opened; the background run and the pages work as before. The call itself was read for
+  four test products (single, wildcard, multi-domain, RapidSSL). Core tests: 349 pass on PHP 8.2.
+- Not tried: a new GoGetSSL token added with this build; a wildcard or an organisation-validated GoGetSSL
+  order going through the form; Windows.
+
 4.0.2 (2026-12-20)
 Development version: not for production servers, not public.
 
