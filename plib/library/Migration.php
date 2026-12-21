@@ -182,6 +182,33 @@ final class Modules_Autoinstallssl_Migration
      */
     public static function move(int $rowId): array
     {
+        // One move at a time on the server: the button on the page, the command and the regular run all come
+        // here. Without it two of them could take the same order (it is marked as moved only at the end) and
+        // one could overwrite the other's entry in the results file.
+        $lock = @fopen(rtrim(pm_Context::getVarDir(), '/\\') . '/migration.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            if (is_resource($lock)) {
+                fclose($lock);
+            }
+
+            return ['ok' => false, 'message' => 'Another move is going on right now. Try again in a minute.'];
+        }
+        try {
+            return self::moveLocked($rowId);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    /**
+     * The move itself, with the lock held: the order's row is read here, so a row another move has just
+     * finished is seen as moved.
+     *
+     * @return array{ok:bool,message:string}
+     */
+    private static function moveLocked(int $rowId): array
+    {
         $db  = pm_Bootstrap::getDbAdapter();
         $row = null;
         foreach (self::rows() as $candidate) {

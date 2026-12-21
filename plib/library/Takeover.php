@@ -28,7 +28,7 @@ final class Modules_Autoinstallssl_Takeover
     /** ... and an order whose replacement 3.x was waiting for, after this many */
     private const AGAIN_WAITING = 3600;
     /** never copied from the old extension: locks, temporary files, what its updater left */
-    private const SKIP = ['job.lock', 'tmp', 'update', 'update.json', 'sites.looked'];
+    private const SKIP = ['job.lock', 'migration.lock', 'tmp', 'update', 'update.json', 'sites.looked'];
 
     /** Was this version installed over 3.x (the version Plesk names as the one it upgrades from) */
     public static function is3x(string $from): bool

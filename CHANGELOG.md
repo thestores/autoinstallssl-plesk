@@ -3,6 +3,14 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 4.1.2 – 2026-12-21
+Two fixes from the security scan of 4.1.0 (both rated low):
+- Moving an order from 3.x: one move at a time on the server. The button on the page, the command and the
+  background job could take the same order at the same moment.
+- Restoring a backup made on another server into an empty list: the orders and the mark "from another server"
+  are saved in one write. Before, the mark was written in a second step that could fail unnoticed, and
+  automatic work would then not have waited for the customer's confirmation.
+
 ## 4.1.1 – 2026-12-21
 - The background job runs every 5 minutes instead of every 10, so an order that waits for its certificate is
   picked up sooner. A certificate that is issued and installed is still looked at once a day. The update
