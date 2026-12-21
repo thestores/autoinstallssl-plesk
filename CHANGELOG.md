@@ -12,7 +12,10 @@ All versions so far are development versions.
 - The administrator's own certificate list reaches the same websites in the background job as on its page.
 - Fewer database reads (one certificate entry is read by its ID); moving 3.x orders never stops on an
   unexpected error and never leaves an order half-moved.
-- Shared code: review fixes on top of 4.1.1-dev (validation file rules, server-wide validation folder).
+- Shared code: review fixes on top of 4.1.1-dev (validation file rules, server-wide validation folder), and
+  the order lifecycle: an unconfirmed order or replacement is checked before a new try and its key is kept two
+  weeks; an unknown status no longer resets the validation timers; a long install on many websites is not
+  started twice; one broken certificate no longer stops the background run for the others.
 
 ## 4.1.1 – 2026-12-21
 - The background job runs every 5 minutes instead of every 10, so an order that waits for its certificate is
