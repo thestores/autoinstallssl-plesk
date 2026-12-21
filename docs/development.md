@@ -88,7 +88,7 @@ Check on the dev server: `plesk bin extension --exec autoinstallssl dev-dns-chec
 
 ## Background job
 
-`plib/scripts/post-install.php` puts `plib/scripts/job.php` into Plesk's scheduler (every ten minutes, as Plesk's
+`plib/scripts/post-install.php` puts `plib/scripts/job.php` into Plesk's scheduler (every five minutes, as Plesk's
 own user). It goes through every Plesk user that has certificates here and runs the shared
 `SslPlugin\Worker\AccountJob` with a panel limited to that user (`plib/library/Job.php`).
 By hand: `plesk bin extension --exec autoinstallssl job.php [login]`.

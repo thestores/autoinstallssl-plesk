@@ -3,6 +3,11 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 4.1.1 – 2026-12-21
+- The background job runs every 5 minutes instead of every 10, so an order that waits for its certificate is
+  picked up sooner. A certificate that is issued and installed is still looked at once a day. The update
+  puts the new schedule in place by itself.
+
 ## 4.1.0 – 2026-12-21
 - GoGetSSL tokens: the rules of the product (validation type, wildcard or not, allowed proofs) are now read
   from the order by its token, once per certificate. Until now only TheSSLStore orders had them.

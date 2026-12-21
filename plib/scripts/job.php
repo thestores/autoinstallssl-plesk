@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * The unattended run, started by Plesk's scheduler every ten minutes (see post-install.php).
+ * The unattended run, started by Plesk's scheduler every five minutes (see post-install.php).
  * By hand:  plesk bin extension --exec autoinstallssl job.php [login]
  *
  * Always works as Plesk's own user, also when started by root, so the files it writes stay readable for the

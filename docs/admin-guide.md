@@ -16,7 +16,7 @@ server; they are kept in Plesk's own certificate storage of the website.
 
 - Plesk Obsidian 18.0.53 or newer (the first release whose own PHP is 8.2; older ones run PHP 8.0, which the code cannot run on), on Linux or Windows (tried on 18.0.82, AlmaLinux 9, and 18.0.83, Windows Server 2022). The extension runs on the PHP built into Plesk; the PHP version of a website does not matter.
 - Outgoing HTTPS from the server to the certificate service.
-- Plesk's scheduler (it runs the background job every ten minutes and the daily look for an update).
+- Plesk's scheduler (it runs the background job every five minutes and the daily look for an update).
 - For updates from inside Plesk: outgoing HTTPS to ggssl.com.
 - For HSTS on the customer's page: Plesk's SSL It! extension (bundled with Plesk).
 
@@ -214,7 +214,7 @@ the DNS check, wildcards, the www and webmail names, Plesk for Windows.
 
 ## When domains and customers change
 
-- A removed or renamed domain, subdomain or alias is noticed within ten minutes; a certificate whose website
+- A removed or renamed domain, subdomain or alias is noticed within five minutes; a certificate whose website
   is gone is no longer shown as installed.
 - An order **never changes hands** with its domain. After a domain goes to another customer the order stays
   in the list of the customer who added the token; the website keeps its certificate. The new owner adds a
@@ -239,7 +239,7 @@ What the install does on such a server:
 - This version starts in the mode 3.x worked in (live or test). If 3.x (3.7.0 or later) has a Partner Code and
   API key saved, they are taken over; a pair saved in this version is never replaced. The tokens of 3.x only work
   with your reseller API credentials: on a server with an older 3.x, save them in *Settings* right after the install.
-- The background job then moves the 3.x orders over by itself, a few every ten minutes. **Until an order is
+- The background job then moves the 3.x orders over by itself, a few every five minutes. **Until an order is
   moved nothing renews it.** The overview shows a button **Move from 3.x**: the page lists every 3.x order,
   says what happens to each, and lets you move one, or all that are ready (15 at a time), yourself.
 

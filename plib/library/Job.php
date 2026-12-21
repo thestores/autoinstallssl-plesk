@@ -256,7 +256,7 @@ final class Modules_Autoinstallssl_Job
     }
 
     /**
-     * Called by the event listener, possibly as root: only leaves the note. The regular run (every ten minutes)
+     * Called by the event listener, possibly as root: only leaves the note. The regular run (every five minutes)
      * finds it and looks at the websites; nothing is started from inside Plesk's own action.
      */
     public static function changed(): void
@@ -432,14 +432,14 @@ final class Modules_Autoinstallssl_Job
         }
     }
 
-    /** The tasks in Plesk's scheduler: the run every ten minutes, at minutes of its own so servers do not all call at once, and the daily look for an update. */
+    /** The tasks in Plesk's scheduler: the run every five minutes, at minutes of its own so servers do not all call at once, and the daily look for an update. */
     public static function schedule(): void
     {
         self::unschedule();
-        $first = random_int(0, 9);
+        $first = random_int(0, 4);
         $task  = new pm_Scheduler_Task();
         $task->setSchedule([
-            'minute' => implode(',', array_map(static fn (int $n): int => $first + 10 * $n, range(0, 5))),
+            'minute' => implode(',', array_map(static fn (int $n): int => $first + 5 * $n, range(0, 11))),
             'hour'   => '*',
             'dom'    => '*',
             'month'  => '*',
