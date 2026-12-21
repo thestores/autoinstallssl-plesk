@@ -3,6 +3,17 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## Unreleased (review fixes, branch vlad-review-fixes)
+- Validation files: Plesk's Sectigo extension shows `/.well-known/pki-validation/` of every website from one
+  server folder, so a file is no longer put there when the order also names another customer's website on this
+  server (the customer is asked for a DNS record instead); only plain `.txt` files of a little text are
+  written, and a file in the server folder is only removed while it is still this customer's.
+- DNS validation records: a CNAME only on a `_` host, never a TXT record with a mail policy (`v=spf1`...).
+- The administrator's own certificate list reaches the same websites in the background job as on its page.
+- Fewer database reads (one certificate entry is read by its ID); moving 3.x orders never stops on an
+  unexpected error and never leaves an order half-moved.
+- Shared code: review fixes on top of 4.1.1-dev (validation file rules, server-wide validation folder).
+
 ## 4.1.1 – 2026-12-21
 - The background job runs every 5 minutes instead of every 10, so an order that waits for its certificate is
   picked up sooner. A certificate that is issued and installed is still looked at once a day. The update
