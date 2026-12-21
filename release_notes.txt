@@ -1,3 +1,21 @@
+4.1.2 (2026-12-21)
+Development version: not for production servers, not public.
+
+Two fixes from the security scan of 4.1.0, both rated low, and the 5-minute schedule of 4.1.1 (which was not
+signed; this version contains it).
+- Moving an order from 3.x: only one move runs at a time on the server. The button on the page, the command
+  line and the background job could take the same order at the same moment, because an order is marked as
+  moved only at the end; the same lock also keeps the results file whole. A second move says "Another move is
+  going on right now. Try again in a minute."
+- Restoring a backup made on another server into an empty certificate list: the orders and the mark "this
+  list comes from another server" are saved in one write under one lock. Before, the mark was written in a
+  second step that could fail without notice; automatic work would then not have waited for the customer's
+  confirmation.
+- Background job every 5 minutes instead of 10; issued and installed certificates are looked at once a day.
+- Tried on Linux: a list restored with another server's mark, the same pack a second time, a pack of this
+  server; a move while another move holds the lock and after it; the background job.
+- Not tried before the release: Windows (it updates itself after the signature).
+
 4.1.1 (2026-12-21)
 Development version: not for production servers, not public.
 
