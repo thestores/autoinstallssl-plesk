@@ -168,7 +168,7 @@ final class Modules_Autoinstallssl_AdminApp
             $do = is_string($post['do'] ?? null) ? $post['do'] : '';
             $id = is_string($post['row'] ?? null) && ctype_digit($post['row']) ? (int)$post['row'] : 0;
             if ($do === 'move' && $id > 0 && $this->guard->accepts('migrate:' . $id, $method, $post)) {
-                $result = Modules_Autoinstallssl_Migration::move($id);
+                $result = Modules_Autoinstallssl_Migration::safeMove($id);
                 $flash  = ['tone' => $result['ok'] ? 'success' : 'warning', 'title' => $result['ok'] ? 'The order was moved' : 'The order was not moved', 'text' => $result['message']];
             } elseif ($do === 'all' && $this->guard->accepts('migrate:all', $method, $post)) {
                 $result = Modules_Autoinstallssl_Migration::moveAll();

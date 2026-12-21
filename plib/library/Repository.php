@@ -40,17 +40,43 @@ final class Modules_Autoinstallssl_Repository
      */
     public function entries(?int $domainId = null): array
     {
-        $ids = array_keys($this->guard->domains());
+        $ids = $this->ownIds();
         if ($domainId !== null) {
             $ids = in_array($domainId, $ids, true) ? [$domainId] : [];
         }
-        if ($ids === []) {
+
+        return $this->select($ids);
+    }
+
+    /** One entry by its Plesk ID, null when it is not in the storage of one of the owner's domains. */
+    public function entry(int $id): ?array
+    {
+        return $id > 0 ? ($this->select($this->ownIds(), $id)[0] ?? null) : null;
+    }
+
+    /** @return int[] the owner's domain IDs, asked once per instance */
+    private function ownIds(): array
+    {
+        $this->ownIds ??= array_fill_keys(array_keys($this->guard->domains()), true);
+
+        return array_keys($this->ownIds);
+    }
+
+    /**
+     * @param int[] $domainIds
+     * @return array<int,array{id:int,name:string,domain_id:int,key:string,csr:string,certificate:string,chain:string}>
+     */
+    private function select(array $domainIds, ?int $entryId = null): array
+    {
+        if ($domainIds === []) {
             return [];
         }
         $rows = pm_Bootstrap::getDbAdapter()->fetchAll(
             'SELECT c.id, c.name, c.pvt_key, c.csr, c.cert, c.ca_cert, d.id AS domain_id'
             . ' FROM certificates c JOIN Repository r ON r.component_id = c.id JOIN domains d ON d.cert_rep_id = r.rep_id'
-            . ' WHERE d.id IN (' . implode(',', array_map('intval', $ids)) . ') ORDER BY c.id DESC'
+            . ' WHERE d.id IN (' . implode(',', array_map('intval', $domainIds)) . ')'
+            . ($entryId !== null ? ' AND c.id = ' . (int)$entryId : '')
+            . ' ORDER BY c.id DESC'
         );
         $out = [];
         foreach ($rows as $row) {
@@ -68,18 +94,6 @@ final class Modules_Autoinstallssl_Repository
         return $out;
     }
 
-    /** One entry by its Plesk ID, null when it is not in the storage of one of the owner's domains. */
-    public function entry(int $id): ?array
-    {
-        foreach ($this->entries() as $entry) {
-            if ($entry['id'] === $id) {
-                return $entry;
-            }
-        }
-
-        return null;
-    }
-
     /** The entry a website uses now, null when it uses none of its own. */
     public function bound(pm_Domain $domain): ?array
     {
@@ -87,13 +101,9 @@ final class Modules_Autoinstallssl_Repository
         if ($id <= 0) {
             return null;
         }
-        foreach ($this->entries((int)$domain->getId()) as $entry) {
-            if ($entry['id'] === $id) {
-                return $entry;
-            }
-        }
+        $domainId = (int)$domain->getId();
 
-        return null;
+        return in_array($domainId, $this->ownIds(), true) ? ($this->select([$domainId], $id)[0] ?? null) : null;
     }
 
     /**

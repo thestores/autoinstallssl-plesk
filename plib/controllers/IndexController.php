@@ -67,14 +67,7 @@ class IndexController extends pm_Controller_Action
             } elseif ($admin !== null) {
                 $kept = [];
                 try {
-                    foreach ((new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), ServerId::current()))->read()->all() as $one) {
-                        foreach ((array)$one->names as $name) {
-                            $kept[] = (string)$name;
-                        }
-                        foreach ((array)($one->installed['names'] ?? []) as $name) {
-                            $kept[] = (string)$name;
-                        }
-                    }
+                    $kept = Modules_Autoinstallssl_Guard::kept((new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), ServerId::current()))->read());
                 } catch (\Throwable $e) {
                     // an unreadable list is reported by the shared page below
                 }

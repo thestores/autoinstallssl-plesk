@@ -103,7 +103,8 @@ final class Modules_Autoinstallssl_Takeover
             return $out; // the administrator chose another mode since: nothing is moved across modes
         }
         $tried = Modules_Autoinstallssl_Migration::results();
-        foreach (Modules_Autoinstallssl_Migration::rows() as $row) {
+        $rows  = Modules_Autoinstallssl_Migration::rows();
+        foreach ($rows as $row) {
             if ($limit < 1) {
                 break;
             }
@@ -112,7 +113,7 @@ final class Modules_Autoinstallssl_Takeover
                 continue;
             }
             $limit--;
-            Modules_Autoinstallssl_Migration::move($row['id'])['ok'] ? $out['moved']++ : $out['failed']++;
+            Modules_Autoinstallssl_Migration::safeMove($row['id'], $rows)['ok'] ? $out['moved']++ : $out['failed']++;
         }
         if ($out['moved'] + $out['failed'] > 0) {
             Modules_Autoinstallssl_Log::add('run', 'Orders of the earlier version 3.x: ' . $out['moved'] . ' moved over, ' . $out['failed'] . ' not moved (see "Move from 3.x").');

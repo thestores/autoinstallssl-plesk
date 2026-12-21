@@ -45,7 +45,7 @@ if ($one !== '') {
         fwrite(STDERR, "ROW is the number in the first column of: migrate.php list\n");
         exit(2);
     }
-    $result = Modules_Autoinstallssl_Migration::move((int)$one);
+    $result = Modules_Autoinstallssl_Migration::safeMove((int)$one);
     echo ($result['ok'] ? 'moved: ' : 'not moved: '), $result['message'], "\n";
     exit($result['ok'] ? 0 : 1);
 }

@@ -58,10 +58,6 @@ final class Modules_Autoinstallssl_Core
         return $folder;
     }
 
-    /**
-     * A secret only this login session knows, to tie our forms to it (on top of Plesk's own forgery check,
-     * whose field the page adds to every form).
-     */
     /** The administrator's copy of the customers' activity logs: one file per customer, written by the background job. */
     public static function logFolder(): string
     {
@@ -117,6 +113,10 @@ final class Modules_Autoinstallssl_Core
         );
     }
 
+    /**
+     * A secret only this login session knows, to tie our forms to it (on top of Plesk's own forgery check,
+     * whose field the page adds to every form).
+     */
     public static function sessionSecret(): string
     {
         $session = (string)($_COOKIE[session_name()] ?? ($_COOKIE['PLESKSESSID'] ?? ''));

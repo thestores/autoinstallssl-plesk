@@ -158,9 +158,11 @@ final class Modules_Autoinstallssl_Backup
         $from   = is_string($pack['server_id'] ?? null) ? $pack['server_id'] : '';
         $folder = Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId());
         $store  = new AccountStore($folder, ServerId::current());
-        $fresh  = $store->read()->all() === [];
+        $fresh  = false;
 
-        $store->update(static function (StoreData $data) use ($records, $pack, $fresh, $moved, &$result): void {
+        $store->update(static function (StoreData $data) use ($records, $pack, &$fresh, $moved, &$result): void {
+            // asked under the list's lock: a page adding a token at the same moment is not missed
+            $fresh = $data->all() === [];
             foreach ($records as $record) {
                 if ($data->get($record->id) !== null || $data->findByFingerprint($record->tokenFingerprint()) !== null) {
                     $result['kept']++;

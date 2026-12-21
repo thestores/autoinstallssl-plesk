@@ -178,13 +178,14 @@ final class Modules_Autoinstallssl_Migration
     /**
      * Moves one order.
      *
+     * @param array<int,array<string,mixed>>|null $rows what rows() returned, when the caller has it already
      * @return array{ok:bool,message:string}
      */
-    public static function move(int $rowId): array
+    public static function move(int $rowId, ?array $rows = null): array
     {
         $db  = pm_Bootstrap::getDbAdapter();
         $row = null;
-        foreach (self::rows() as $candidate) {
+        foreach ($rows ?? self::rows() as $candidate) {
             if ($candidate['id'] === $rowId) {
                 $row = $candidate;
             }
@@ -252,14 +253,23 @@ final class Modules_Autoinstallssl_Migration
                 }
             }
             self::adopt($store, $id, new Modules_Autoinstallssl_Repository($guard), self::plainName($row['domain']), $row['order']);
-        } catch (InstallException | GatewayException | InvalidTokenException | RedeemException $e) {
+        } catch (\Throwable $e) {
+            // any failure, also one nobody expected (no answer from the service, Plesk refusing, the database):
+            // nothing half-moved, the order stays as 3.x left it and counts as tried
             if ($added && $id !== '') {
-                // nothing half-moved: the order stays as 3.x left it
-                $store->update(static fn (StoreData $data) => $data->remove($id));
+                try {
+                    $store->update(static fn (StoreData $data) => $data->remove($id));
+                } catch (\Throwable $ignored) {
+                    // the list cannot be written now: the next try finds the order there and goes on from it
+                }
             }
             Modules_Autoinstallssl_Core::collectLog((int)$client->getId(), $log);
+            $known = $e instanceof InstallException || $e instanceof GatewayException || $e instanceof InvalidTokenException || $e instanceof RedeemException;
+            if (!$known) {
+                pm_Log::err('autoinstallssl: move from 3.x, row ' . $rowId . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            }
 
-            return self::done($rowId, $row['domain'], false, $e->getMessage() . ' Nothing was changed.');
+            return self::done($rowId, $row['domain'], false, ($known ? $e->getMessage() : 'The move stopped unexpectedly (' . get_class($e) . '); the detail is in Plesk\'s log.') . ' Nothing was changed.');
         }
 
         $db->update(
@@ -280,13 +290,32 @@ final class Modules_Autoinstallssl_Migration
     }
 
     /**
+     * move() for a batch: a failure before anything was changed (the customer's folder, the database) is noted as
+     * a refusal of this one order, so it goes to the end of the queue and the others still move.
+     *
+     * @param array<int,array<string,mixed>>|null $rows
+     * @return array{ok:bool,message:string}
+     */
+    public static function safeMove(int $rowId, ?array $rows = null): array
+    {
+        try {
+            return self::move($rowId, $rows);
+        } catch (\Throwable $e) {
+            pm_Log::err('autoinstallssl: move from 3.x, row ' . $rowId . ': ' . get_class($e) . ': ' . $e->getMessage());
+
+            return self::done($rowId, '', false, 'The move stopped unexpectedly (' . get_class($e) . '); the detail is in Plesk\'s log. Nothing was changed.');
+        }
+    }
+
+    /**
      * Moves every order that is ready, at most BATCH at a time.
      *
      * @return array{moved:int,failed:int,left:int}
      */
     public static function moveAll(int $limit = self::BATCH): array
     {
-        $ready = array_values(array_filter(self::rows(), static fn (array $r): bool => $r['plan'] === 'ready'));
+        $rows  = self::rows();
+        $ready = array_values(array_filter($rows, static fn (array $r): bool => $r['plan'] === 'ready'));
         $moved = 0;
         $fail  = 0;
         $tried = [];
@@ -297,7 +326,7 @@ final class Modules_Autoinstallssl_Migration
         }
         usort($ready, static fn (array $a, array $b): int => (int)isset($tried[$a['id']]) <=> (int)isset($tried[$b['id']]));
         foreach (array_slice($ready, 0, max(1, $limit)) as $row) {
-            self::move($row['id'])['ok'] ? $moved++ : $fail++;
+            self::safeMove($row['id'], $rows)['ok'] ? $moved++ : $fail++;
         }
 
         return ['moved' => $moved, 'failed' => $fail, 'left' => max(0, count($ready) - $moved - $fail)];
@@ -456,7 +485,7 @@ final class Modules_Autoinstallssl_Migration
             $answer = (new CurlTransport())->send(
                 'GET',
                 $environment->baseFor(Token::VENDOR_TSS) . '/certificates/tls/' . $order,
-                ['Accept: application/json', 'Authorization: ' . $header, 'User-Agent: cpanel-plugin/' . \SslPlugin\Version::current()],
+                ['Accept: application/json', 'Authorization: ' . $header, 'User-Agent: autoinstallssl-plesk/' . Modules_Autoinstallssl_Core::version()],
                 null,
                 Client::READ_TIMEOUT
             );

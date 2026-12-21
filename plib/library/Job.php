@@ -73,7 +73,8 @@ final class Modules_Autoinstallssl_Job
         Modules_Autoinstallssl_Text::forClient($client);
         $config = Modules_Autoinstallssl_Core::config();
         $store  = new AccountStore(Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId()), ServerId::current());
-        $panel  = new Modules_Autoinstallssl_Panel(new Modules_Autoinstallssl_Guard($client, false), (string)$client->getProperty('email'));
+        // the administrator's own list reaches the same websites as on its page, not every website of the server
+        $panel  = new Modules_Autoinstallssl_Panel(Modules_Autoinstallssl_Guard::forOwner($client, $store->read(), false), (string)$client->getProperty('email'));
         $log    = new \SslPlugin\Support\ActivityLog($store->directory());
         $api    = new Client(new CurlTransport(), $config->environment(), $log->gateway(...), Modules_Autoinstallssl_Core::broker((int)$client->getId()));
         $label  = $config->brandName() !== '' ? $config->brandName() : 'SSL plugin';
@@ -148,7 +149,11 @@ final class Modules_Autoinstallssl_Job
             if ($new > 0) {
                 // occasions older than a year are forgotten, so the file stays small
                 $told = array_filter($told, static fn ($at): bool => is_int($at) && $at > $now - 366 * 86400);
-                @file_put_contents($file, json_encode($told), LOCK_EX);
+                // written whole or not at all: a half-written file would tell the administrator again
+                $temp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
+                if (@file_put_contents($temp, (string)json_encode($told)) !== false && !@rename($temp, $file)) {
+                    @unlink($temp);
+                }
             }
         } catch (Throwable $e) {
             pm_Log::warn('autoinstallssl: note for the administrator: ' . get_class($e) . ': ' . $e->getMessage());

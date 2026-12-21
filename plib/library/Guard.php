@@ -28,8 +28,6 @@ final class Modules_Autoinstallssl_Guard
     /**
      * @param bool $plan true: only domains whose subscription has the permission (the pages);
      *                   false: every domain of the user (the background job)
-     */
-    /**
      * @param int[]|null $only when set: nothing but the domains with these Plesk IDs
      */
     public function __construct(private readonly pm_Client $client, private readonly bool $plan = true, private readonly ?array $only = null)
@@ -38,7 +36,8 @@ final class Modules_Autoinstallssl_Guard
 
     /**
      * The guard of the administrator's own list: the administrator's own domains and those of $kept (names of
-     * the certificates already on the list, whoever owns the website now).
+     * the certificates already on the list, whoever owns the website now). The pages and the background job use
+     * the same one, so a run never reaches further than the page does.
      *
      * @param string[] $kept
      */
@@ -63,6 +62,33 @@ final class Modules_Autoinstallssl_Guard
         }
 
         return new self($admin, true, array_keys($ids));
+    }
+
+    /**
+     * The guard of one owner's list: the administrator's own list (see forAdminsOwnList) or a customer's domains.
+     *
+     * @param bool $plan see the constructor: true for the pages of a customer's own session
+     */
+    public static function forOwner(pm_Client $client, \SslPlugin\Store\StoreData $list, bool $plan): self
+    {
+        return $client->isAdmin() ? self::forAdminsOwnList($client, self::kept($list)) : new self($client, $plan);
+    }
+
+    /**
+     * The names of the certificates on a list, ordered and installed.
+     *
+     * @return string[]
+     */
+    public static function kept(\SslPlugin\Store\StoreData $list): array
+    {
+        $kept = [];
+        foreach ($list->all() as $one) {
+            foreach (array_merge((array)$one->names, (array)($one->installed['names'] ?? [])) as $name) {
+                $kept[] = (string)$name;
+            }
+        }
+
+        return array_values(array_unique($kept));
     }
 
     public static function forSession(): self
