@@ -295,7 +295,10 @@ final class Modules_Autoinstallssl_Migration
                 pm_Log::err('autoinstallssl: move from 3.x, row ' . $rowId . ': ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             }
 
-            return self::done($rowId, $row['domain'], false, ($known ? $e->getMessage() : 'The move stopped unexpectedly (' . get_class($e) . '); the detail is in Plesk\'s log.') . ' Nothing was changed.');
+            $why = $known ? $e->getMessage() : 'The move stopped unexpectedly (' . get_class($e) . '); the detail is in Plesk\'s log.';
+
+            // the install's own refusal already ends with "Nothing was changed on your website."
+            return self::done($rowId, $row['domain'], false, str_contains($why, 'Nothing was changed') ? $why : $why . ' Nothing was changed.');
         }
 
         $db->update(
