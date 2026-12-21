@@ -178,14 +178,40 @@ final class Modules_Autoinstallssl_Migration
     /**
      * Moves one order.
      *
-     * @param array<int,array<string,mixed>>|null $rows what rows() returned, when the caller has it already
      * @return array{ok:bool,message:string}
      */
-    public static function move(int $rowId, ?array $rows = null): array
+    public static function move(int $rowId): array
+    {
+        // One move at a time on the server: the button on the page, the command and the regular run all come
+        // here. Without it two of them could take the same order (it is marked as moved only at the end) and
+        // one could overwrite the other's entry in the results file.
+        $lock = @fopen(rtrim(pm_Context::getVarDir(), '/\\') . '/migration.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            if (is_resource($lock)) {
+                fclose($lock);
+            }
+
+            return ['ok' => false, 'message' => 'Another move is going on right now. Try again in a minute.'];
+        }
+        try {
+            return self::moveLocked($rowId);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    /**
+     * The move itself, with the lock held: the order's row is read here, so a row another move has just
+     * finished is seen as moved.
+     *
+     * @return array{ok:bool,message:string}
+     */
+    private static function moveLocked(int $rowId): array
     {
         $db  = pm_Bootstrap::getDbAdapter();
         $row = null;
-        foreach ($rows ?? self::rows() as $candidate) {
+        foreach (self::rows() as $candidate) {
             if ($candidate['id'] === $rowId) {
                 $row = $candidate;
             }
@@ -293,13 +319,12 @@ final class Modules_Autoinstallssl_Migration
      * move() for a batch: a failure before anything was changed (the customer's folder, the database) is noted as
      * a refusal of this one order, so it goes to the end of the queue and the others still move.
      *
-     * @param array<int,array<string,mixed>>|null $rows
      * @return array{ok:bool,message:string}
      */
-    public static function safeMove(int $rowId, ?array $rows = null): array
+    public static function safeMove(int $rowId): array
     {
         try {
-            return self::move($rowId, $rows);
+            return self::move($rowId);
         } catch (\Throwable $e) {
             pm_Log::err('autoinstallssl: move from 3.x, row ' . $rowId . ': ' . get_class($e) . ': ' . $e->getMessage());
 
@@ -326,7 +351,7 @@ final class Modules_Autoinstallssl_Migration
         }
         usort($ready, static fn (array $a, array $b): int => (int)isset($tried[$a['id']]) <=> (int)isset($tried[$b['id']]));
         foreach (array_slice($ready, 0, max(1, $limit)) as $row) {
-            self::safeMove($row['id'], $rows)['ok'] ? $moved++ : $fail++;
+            self::safeMove($row['id'])['ok'] ? $moved++ : $fail++;
         }
 
         return ['moved' => $moved, 'failed' => $fail, 'left' => max(0, count($ready) - $moved - $fail)];

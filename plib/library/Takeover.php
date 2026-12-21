@@ -28,7 +28,7 @@ final class Modules_Autoinstallssl_Takeover
     /** ... and an order whose replacement 3.x was waiting for, after this many */
     private const AGAIN_WAITING = 3600;
     /** never copied from the old extension: locks, temporary files, what its updater left */
-    private const SKIP = ['job.lock', 'tmp', 'update', 'update.json', 'sites.looked'];
+    private const SKIP = ['job.lock', 'migration.lock', 'tmp', 'update', 'update.json', 'sites.looked'];
 
     /** Was this version installed over 3.x (the version Plesk names as the one it upgrades from) */
     public static function is3x(string $from): bool
@@ -113,7 +113,7 @@ final class Modules_Autoinstallssl_Takeover
                 continue;
             }
             $limit--;
-            Modules_Autoinstallssl_Migration::safeMove($row['id'], $rows)['ok'] ? $out['moved']++ : $out['failed']++;
+            Modules_Autoinstallssl_Migration::safeMove($row['id'])['ok'] ? $out['moved']++ : $out['failed']++;
         }
         if ($out['moved'] + $out['failed'] > 0) {
             Modules_Autoinstallssl_Log::add('run', 'Orders of the earlier version 3.x: ' . $out['moved'] . ' moved over, ' . $out['failed'] . ' not moved (see "Move from 3.x").');

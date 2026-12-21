@@ -157,11 +157,15 @@ final class Modules_Autoinstallssl_Backup
         $moved  = self::movedKeys((int)$client->getId(), is_array($pack['keys'] ?? null) ? $pack['keys'] : []);
         $from   = is_string($pack['server_id'] ?? null) ? $pack['server_id'] : '';
         $folder = Modules_Autoinstallssl_Core::ownerFolder((int)$client->getId());
-        $store  = new AccountStore($folder, ServerId::current());
-        $fresh  = false;
+        // A list that comes from another server keeps that server's mark until the customer confirms (everything
+        // automatic waits for that). The store writes the mark it is opened with, so an empty list is opened
+        // with the other server's: the orders and the mark are then saved in one write, under one lock.
+        $foreign = $from !== '' && !hash_equals($from, ServerId::current());
+        $empty   = (new AccountStore($folder, ServerId::current()))->read()->all() === [];
+        $store   = new AccountStore($folder, $empty && $foreign ? $from : ServerId::current());
 
-        $store->update(static function (StoreData $data) use ($records, $pack, &$fresh, $moved, &$result): void {
-            // asked under the list's lock: a page adding a token at the same moment is not missed
+        $store->update(static function (StoreData $data) use ($records, $pack, $moved, &$result): void {
+            // asked again with the lock held: an order added a moment ago makes this a list that is in use
             $fresh = $data->all() === [];
             foreach ($records as $record) {
                 if ($data->get($record->id) !== null || $data->findByFingerprint($record->tokenFingerprint()) !== null) {
@@ -183,42 +187,11 @@ final class Modules_Autoinstallssl_Backup
                 $data->mailTo   = is_string($mail['to'] ?? null) && filter_var($mail['to'], FILTER_VALIDATE_EMAIL) !== false ? $mail['to'] : '';
             }
         });
-        if ($fresh && $result['added'] > 0 && $from !== '' && !hash_equals($from, ServerId::current())) {
-            self::markServer($store, $from);
-        }
         if ($result['added'] > 0) {
             Modules_Autoinstallssl_Job::changed();
         }
 
         return $result;
-    }
-
-    /**
-     * The list keeps the mark of the server it came from. AccountStore itself only ever writes its own server's
-     * mark (that is the point of it), so this one line is changed in the saved file, under the store's own lock.
-     */
-    private static function markServer(AccountStore $store, string $serverId): void
-    {
-        $file = $store->directory() . '/store.json';
-        $lock = @fopen($store->directory() . '/store.lock', 'c');
-        if ($lock === false || !flock($lock, LOCK_EX)) {
-            return;
-        }
-        try {
-            $data = json_decode((string)@file_get_contents($file), true);
-            if (is_array($data) && isset($data['certificates'])) {
-                $data['server_id'] = $serverId;
-                $temp = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
-                $old  = umask(0077);
-                if (@file_put_contents($temp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n") === false || !@rename($temp, $file)) {
-                    @unlink($temp);
-                }
-                umask($old);
-            }
-        } finally {
-            flock($lock, LOCK_UN);
-            fclose($lock);
-        }
     }
 
     /**
