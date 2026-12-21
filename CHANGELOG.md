@@ -3,6 +3,11 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 All versions so far are development versions.
 
+## 4.1.0 – 2026-12-21
+- GoGetSSL tokens: the rules of the product (validation type, wildcard or not, allowed proofs) are now read
+  from the order by its token, once per certificate. Until now only TheSSLStore orders had them.
+- Shared code 4.1.0-dev: the same warning or error is written to a customer's activity once in six hours.
+
 ## 4.0.2 – 2026-12-20
 - Lowest Plesk is now Obsidian 18.0.53 (was 18.0.60): the first release whose own PHP is 8.2.
 
