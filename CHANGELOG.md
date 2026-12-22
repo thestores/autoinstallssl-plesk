@@ -1,21 +1,20 @@
 # Changelog
 
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
-All versions so far are development versions.
+Versions up to 4.1.1 were development versions.
 
-## Unreleased (review fixes, branch vlad-review-fixes)
+## 4.1.3 – 2026-12-22
+Fixes from a full code review. Update recommended for every server with more than one customer.
 - Validation files: Plesk's Sectigo extension shows `/.well-known/pki-validation/` of every website from one
-  server folder, so a file is no longer put there when the order also names another customer's website on this
-  server (the customer is asked for a DNS record instead); only plain `.txt` files of a little text are
-  written, and a file in the server folder is only removed while it is still this customer's.
+  server folder. A file is no longer put there when it would also prove another customer's website on this
+  server; the customer is asked for a DNS record instead. Only plain `.txt` files with a short text are written,
+  and a file in the server folder is only removed while it still holds this order's content.
 - DNS validation records: a CNAME only on a `_` host, never a TXT record with a mail policy (`v=spf1`...).
 - The administrator's own certificate list reaches the same websites in the background job as on its page.
-- Fewer database reads (one certificate entry is read by its ID); moving 3.x orders never stops on an
-  unexpected error and never leaves an order half-moved.
-- Shared code: review fixes on top of 4.1.1-dev (validation file rules, server-wide validation folder), and
-  the order lifecycle: an unconfirmed order or replacement is checked before a new try and its key is kept two
-  weeks; an unknown status no longer resets the validation timers; a long install on many websites is not
-  started twice; one broken certificate no longer stops the background run for the others.
+- An order or replacement without a clear answer is checked before a new try, and its key is kept for a week.
+- A long install on many websites is not started twice; one certificate with an error no longer stops the
+  background run for the others; an unknown order status no longer resets the validation timers.
+- Moving 3.x orders: an unexpected error stops only that order, and the order is put back as it was.
 
 ## 4.1.2 – 2026-12-21
 Two fixes from the security scan of 4.1.0 (both rated low):

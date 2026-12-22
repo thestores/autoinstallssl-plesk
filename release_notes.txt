@@ -1,3 +1,36 @@
+4.1.3 (2026-12-22)
+
+Fixes from a full code review. Update recommended for every server with more than one customer.
+
+Security
+- Validation files: where Plesk's Sectigo extension is active, /.well-known/pki-validation/ of every website is
+  read from one server folder. A file placed there for one customer could also prove another customer's website
+  on the same server. Now the file is not placed when the order also names a website, an alias or a name that
+  points to this server and is not the customer's own; the customer is asked for a DNS record instead.
+- Only plain .txt files with up to 4 KB of printable text are written, by the extension and by its root helper.
+  A file in the server folder is removed only while it still holds the content of this order.
+- DNS validation records: a CNAME only on a host that starts with "_"; a TXT record with a mail policy (SPF,
+  DKIM, DMARC) is never placed.
+- The administrator's own certificate list reaches the same websites in the background job as on its page,
+  not every website of the server.
+
+Orders and installs
+- An order or a replacement that ended without a clear answer is checked before a new try, and its private key
+  is kept for a week, so a certificate that is issued late can still be installed.
+- An unknown order status no longer resets the validation timers or stops an install.
+- An install on many websites is not started a second time while it is still running.
+- An unexpected error with one certificate stops only that one; the others are still checked.
+- One certificate entry is read from Plesk by its ID instead of all entries with their keys.
+- Moving orders from 3.x: an unexpected error stops only that order and takes back what was added for it.
+- Shared code 4.1.2 (bcfc3c2).
+
+Tried on Linux (Plesk 18.0.82) and Windows (Plesk 18.0.83): a new RapidSSL test order with a file proof on
+each, issued and installed by the background job; the pages and the background job. On Linux: one customer
+trying the pages and actions of another (three pairs), and the check for other customers' names against the
+server's own list of websites. Tests: 368 of the shared code, 14 of the extension, 22 of the root helper.
+Not tried: a real order that names another customer's website (covered by tests); moving a real 3.x order with
+this build.
+
 4.1.2 (2026-12-21)
 Development version: not for production servers, not public.
 

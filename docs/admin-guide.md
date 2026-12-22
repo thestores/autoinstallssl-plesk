@@ -2,8 +2,7 @@
 
 For the hosting provider who runs the Plesk server. Customers have their own guide: [user-guide.md](user-guide.md).
 
-> Development version. Not for production servers yet. See [compatibility.md](compatibility.md) for what
-> has been tried and what is still missing.
+> See [compatibility.md](compatibility.md) for what has been tried and what has not.
 
 ## What the extension does
 
