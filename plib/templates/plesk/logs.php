@@ -43,7 +43,7 @@ $query = ['page' => 'logs'] + ($account !== '' ? ['account' => $account] : []) +
 <div class="sp-card">
     <div class="sp-empty">
         <h2 class="sp-subtitle"><?= $problems ? 'No problems logged' : 'Nothing logged yet' ?></h2>
-        <p class="sp-lead">Entries arrive with each background run, every ten minutes, and are kept for 30 days. "Check all now" on the overview brings them in at once.</p>
+        <p class="sp-lead">Entries arrive with each background run, every five minutes, and are kept for 30 days. "Check all now" on the overview brings them in at once.</p>
     </div>
 </div>
 <?php else: ?>

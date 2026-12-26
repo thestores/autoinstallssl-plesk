@@ -27,7 +27,8 @@ $form   = static function (int $site, string $what, bool $on, string $label, boo
 <?= $this->part('notice', $flash) ?>
 <?php endif; ?>
 <div class="sp-card" id="sp-https">
-    <h2 class="sp-subtitle"><?= $e($tr('HTTPS for visitors')) ?></h2>
+    <div class="sp-card__head"><h2 class="sp-subtitle"><?= $e($tr('HTTPS for visitors')) ?></h2></div>
+    <div class="sp-card__body">
     <p class="sp-lead"><?= $e($tr('The certificate makes HTTPS possible; these two switches make visitors use it. They are Plesk\'s own settings of the website and can also be changed in its hosting and SSL/TLS settings.')) ?></p>
 <?php foreach ($sites as $site): ?>
     <div class="sp-row sp-https__site">
@@ -52,4 +53,5 @@ $form   = static function (int $site, string $what, bool $on, string $label, boo
 <?php if ($test && $hstsAvailable): ?>
     <p class="sp-small sp-muted"><?= $e($tr('This is a test certificate that browsers do not trust, so HSTS cannot be switched on for it here.')) ?></p>
 <?php endif; ?>
+</div>
 </div>

@@ -30,7 +30,7 @@ $can   = !$mismatch && $credentials;
 <div class="sp-head">
     <div>
         <h1 class="sp-title">Move from AutoInstall SSL 3.x</h1>
-        <p class="sp-lead">The orders of the earlier version 3.x on this server. This version was installed in its place, so nothing renews these orders until they are moved; the background job moves them by itself, a few every ten minutes. Moving an order puts its token on the list of the customer who owns the domain and keeps the certificate that is installed. Customers are not asked for anything.</p>
+        <p class="sp-lead">The orders of the earlier version 3.x on this server. This version was installed in its place, so nothing renews these orders until they are moved; the background job moves them by itself, a few every five minutes. Moving an order puts its token on the list of the customer who owns the domain and keeps the certificate that is installed. Customers are not asked for anything.</p>
     </div>
 <?php if ($can && $ready > 0): ?>
     <div class="sp-row">
@@ -63,7 +63,7 @@ $can   = !$mismatch && $credentials;
     </div>
 </div>
 <?php else: ?>
-<p class="sp-help"><?= (int)count($rows) ?> orders: <?= (int)$ready ?> ready to move, <?= (int)$moved ?> moved, <?= (int)(count($rows) - $ready - $moved) ?> other.</p>
+<p class="sp-help"><?= (int)count($rows) ?> orders: <?= (int)$ready ?> <?= $can ? 'ready to move' : 'waiting (cannot be moved yet, see above)' ?>, <?= (int)$moved ?> moved, <?= (int)(count($rows) - $ready - $moved) ?> other.</p>
 <div class="sp-card sp-list--whm">
     <div class="sp-list__head" aria-hidden="true">
         <span>Customer</span>
@@ -75,6 +75,9 @@ $can   = !$mismatch && $credentials;
     <ul>
 <?php foreach ($rows as $row):
     [$label, $tone] = $labels[$row['plan']] ?? [$row['plan'], ''];
+    if (!$can && $row['plan'] === 'ready') {
+        [$label, $tone] = ['Waiting', ''];
+    }
     $last = $results[$row['id']] ?? null;
 ?>
         <li class="sp-list__row">

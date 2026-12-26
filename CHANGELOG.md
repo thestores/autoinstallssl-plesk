@@ -3,6 +3,13 @@
 Short public list. The full notes of every version are in [release_notes.txt](release_notes.txt).
 Versions up to 4.1.1 were development versions.
 
+## 4.1.4 – 2026-12-26
+Texts and layout only.
+- Pages said the background job runs every ten minutes; it runs every five since 4.1.2.
+- Move from 3.x: while nothing can be moved yet (the earlier version worked in the other mode, or the reseller
+  API credentials are missing) the page no longer counts orders as "ready to move".
+- Certificate page: the "HTTPS for visitors" card has the same spacing as the other cards.
+
 ## 4.1.3 – 2026-12-22
 Fixes from a full code review. Update recommended for every server with more than one customer.
 - Validation files: Plesk's Sectigo extension shows `/.well-known/pki-validation/` of every website from one

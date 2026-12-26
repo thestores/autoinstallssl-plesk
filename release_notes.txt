@@ -1,3 +1,14 @@
+4.1.4 (2026-12-26)
+
+Texts and layout only; nothing changes in how certificates are ordered, installed or renewed.
+- Pages said the background job runs every ten minutes. It runs every five minutes since 4.1.2: the overview
+  note about orders of 3.x, "Move from 3.x", Logs and Runs now say so.
+- Move from 3.x: while nothing can be moved yet (the earlier version worked in the other mode, or the reseller
+  API credentials are missing), the page no longer counts orders as "ready to move". They show as "Waiting".
+- Certificate page: the "HTTPS for visitors" card has the same spacing as the other cards.
+- Tried on Linux: the changed pages, the move page in both mode states, a real order of 3.7.2 moved with the
+  button on 4.1.3 before this release.
+
 4.1.3 (2026-12-22)
 
 Fixes from a full code review. Update recommended for every server with more than one customer.

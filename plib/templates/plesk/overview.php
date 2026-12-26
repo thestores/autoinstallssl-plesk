@@ -83,7 +83,7 @@ if (!$readOnly && !empty($migration)) {
 }
 ?>
 <?php if ($waiting3x > 0): ?>
-<?= $this->part('notice', ['tone' => 'info', 'title' => $waiting3x . ($waiting3x === 1 ? ' order of the earlier version 3.x is being moved over' : ' orders of the earlier version 3.x are being moved over'), 'text' => 'The background job moves a few every ten minutes. Nothing renews an order until it is moved.']) ?>
+<?= $this->part('notice', ['tone' => 'info', 'title' => $waiting3x . ($waiting3x === 1 ? ' order of the earlier version 3.x is being moved over' : ' orders of the earlier version 3.x are being moved over'), 'text' => 'The background job moves a few every five minutes. Nothing renews an order until it is moved.']) ?>
 <?php endif; ?>
 <?php if ($refused3x > 0): ?>
 <?= $this->part('notice', ['tone' => 'warning', 'title' => $refused3x . ($refused3x === 1 ? ' order of the earlier version 3.x could not be moved' : ' orders of the earlier version 3.x could not be moved'), 'text' => 'Nothing renews an order until it is moved. Open "Move from 3.x" to see what holds it back.']) ?>
